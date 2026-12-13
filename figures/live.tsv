@@ -1,0 +1,21 @@
+# Live two-tenant runs (RocksDB + Kafka on one XFS): S 32 MiB, pu_share_promote_pm 75, Kafka 24 MiB/s in total,
+# both deletion contracts.
+# nodiscard runs: dsm_ranges 0.  discard runs: `discard` in the mount options in effect,
+# dsm_ranges > 0.  Measurement window: end of warm-up -> end of the Kafka load (application work fixed:
+# 8 Kafka topics x 20,971,520 records at 3 MB/s each); host_wr, W and the RocksDB throughput are all measured, none is set.
+# One row per live run (experiments/live/fig4; its extract.py prints these rows):
+# dhost, dgc from the <cell>.warm.ftl and <cell>.post.ftl dumps; W = 1 + dgc/dhost; ops/s from
+# check 2 of gate.py (<cell>.gate.txt); rho from the last <cell>.traj.tsv row / pool (traj.tsv not included).
+contract	cell	arm	dhost	dgc	W	rocksdb_ops_s	rho
+nodiscard	mts-van	van	95542401	130689022	2.36786	3031	0.93731
+nodiscard	mts-van-r2	van	100174523	127532086	2.27310	3173	0.93736
+nodiscard	mts-van-r3	van	95970407	130833496	2.36327	3026	0.93739
+nodiscard	mts	dct	141610179	93157870	1.65785	4992	0.93749
+nodiscard	mts-r2	dct	141903776	92458614	1.65156	5000	0.93732
+nodiscard	mts-r4	dct	138267197	96309845	1.69655	4881	0.93738
+discard	mtd-van	van	223216330	17592867	1.07882	8462	0.86585
+discard	mtd-van-r2	van	225088709	15657029	1.06956	8528	0.85506
+discard	mtd-van-r3	van	222836371	17697069	1.07942	8440	0.83785
+discard	mtd	dct	241777945	232457	1.00096	9284	0.85156
+discard	mtd-r2	dct	240835504	301533	1.00125	9256	0.84933
+discard	mtd-r3	dct	240671857	112928	1.00047	9243	0.87766

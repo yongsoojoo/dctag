@@ -1,0 +1,730 @@
+# One row per replay (a "cell" in the scripts).  ftlsim <tree> build NVMEV_BLKS_PER_PLN=<tt_lines>:
+#   ftlsim --trace <trace> --out <cell> --dump-at <cuts> ns_logical_size=<as> lc_capacity=<lc> phys_pool_size=<pool> <args>
+cell	tree	tt_lines	pool_bytes	as_bytes	lc_bytes	cuts	trace	args	floats
+kafka-replay/env-ad-r1-s101-dct-po9	main	2048	68853694464	68719476736	64424509440	29574506	kafka-replay/traces/r1-s101.trace	dctag_w=24 gc_affinity=0 pu_p_open=9 pu_p_active=9	fig3,fig5,tab3
+kafka-replay/env-ad-r1-s101-sb	sepbit	2048	68853694464	68719476736	64424509440	29574506	kafka-replay/traces/r1-s101.trace	--mask-w 24 sepbit=1	fig3,fig5,tab3
+kafka-replay/env-ad-r1-s101-van	main	2048	68853694464	68719476736	64424509440	29574506	kafka-replay/traces/r1-s101.trace	--mask-w 24	fig3,fig5,fig8,tab3
+kafka-replay/env-ad-r1-s202-dct-po9	main	2048	68853694464	68719476736	64424509440	29574506	kafka-replay/traces/r1-s202.trace	dctag_w=24 gc_affinity=0 pu_p_open=9 pu_p_active=9	fig3,fig5,tab3
+kafka-replay/env-ad-r1-s202-sb	sepbit	2048	68853694464	68719476736	64424509440	29574506	kafka-replay/traces/r1-s202.trace	--mask-w 24 sepbit=1	fig3,fig5,tab3
+kafka-replay/env-ad-r1-s202-van	main	2048	68853694464	68719476736	64424509440	29574506	kafka-replay/traces/r1-s202.trace	--mask-w 24	fig3,fig5,fig8,tab3
+kafka-replay/env-ad-r1-s303-dct-po9	main	2048	68853694464	68719476736	64424509440	29574506	kafka-replay/traces/r1-s303.trace	dctag_w=24 gc_affinity=0 pu_p_open=9 pu_p_active=9	fig3,fig5,tab3
+kafka-replay/env-ad-r1-s303-sb	sepbit	2048	68853694464	68719476736	64424509440	29574506	kafka-replay/traces/r1-s303.trace	--mask-w 24 sepbit=1	fig3,fig5,tab3
+kafka-replay/env-ad-r1-s303-van	main	2048	68853694464	68719476736	64424509440	29574506	kafka-replay/traces/r1-s303.trace	--mask-w 24	fig3,fig5,fig8,tab3
+kafka-replay/env-ad-shuf-dct-po9	main	2048	68853694464	68719476736	64424509440	29574506	kafka-replay/traces/shuf.trace	dctag_w=24 gc_affinity=0 pu_p_open=9 pu_p_active=9	fig3,fig5,tab3
+kafka-replay/env-ad-shuf-sb	sepbit	2048	68853694464	68719476736	64424509440	29574506	kafka-replay/traces/shuf.trace	--mask-w 24 sepbit=1	fig3,fig5,tab3
+kafka-replay/env-ad-shuf-van	main	2048	68853694464	68719476736	64424509440	29574506	kafka-replay/traces/shuf.trace	--mask-w 24	fig3,fig5,tab3
+kafka-replay/grid/ad-k0-po9	main	2048	68853694464	68719476736	64424509440	29574506	kafka-room-scout/capture-dctag/kdct.trace	dctag_w=24 gc_affinity=0 pu_p_open=9 pu_p_active=9	fig3,fig5,fig8,tab3
+kafka-replay/grid/ad-k0-sb	sepbit	2048	68853694464	68719476736	64424509440	29574506	kafka-room-scout/capture-dctag/kdct.trace	--mask-w 24 sepbit=1	fig3,fig5,tab3
+kafka-replay/grid/ad-k0-van	main	2048	68853694464	68719476736	64424509440	29574506	kafka-room-scout/capture-dctag/kdct.trace	--mask-w 24	fig3,fig5,fig8,tab3
+d60f-replay/ablation/na-s128m-po1	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=1 pu_p_active=1 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s128m-po2	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s128m-po3	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s128m-po4	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=4 pu_p_active=4 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s128m-po5	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=5 pu_p_active=5 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s128m-po6	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s128m-po7	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=7 pu_p_active=7 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s128m-po8	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s256m-po1	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=1 pu_p_active=1 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s256m-po2	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s256m-po3	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s256m-po4	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=4 pu_p_active=4 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s256m-po5	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=5 pu_p_active=5 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s256m-po6	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s256m-po7	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=7 pu_p_active=7 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s256m-po8	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s32m-po1	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=1 pu_p_active=1 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s32m-po2	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s32m-po3	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s32m-po4	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=4 pu_p_active=4 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s32m-po5	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=5 pu_p_active=5 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s32m-po6	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s32m-po7	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=7 pu_p_active=7 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s32m-po8	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s512m-po1	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=1 pu_p_active=1 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s512m-po2	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s512m-po3	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s512m-po4	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=4 pu_p_active=4 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s512m-po5	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=5 pu_p_active=5 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s512m-po6	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s512m-po7	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=7 pu_p_active=7 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s512m-po8	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s64m-po1	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=1 pu_p_active=1 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s64m-po2	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s64m-po3	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s64m-po4	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=4 pu_p_active=4 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s64m-po5	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=5 pu_p_active=5 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s64m-po6	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s64m-po7	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=7 pu_p_active=7 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/na-s64m-po8	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8 pu_share_promote_pm=1001	fig6
+d60f-replay/ablation/nap-s128m-po1	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=1 pu_p_active=1 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s128m-po2	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s128m-po3	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s128m-po4	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=4 pu_p_active=4 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s128m-po5	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=5 pu_p_active=5 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s128m-po6	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s128m-po7	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=7 pu_p_active=7 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s128m-po8	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s256m-po1	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=1 pu_p_active=1 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s256m-po2	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s256m-po3	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s256m-po4	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=4 pu_p_active=4 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s256m-po5	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=5 pu_p_active=5 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s256m-po6	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s256m-po7	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=7 pu_p_active=7 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s256m-po8	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s32m-po1	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=1 pu_p_active=1 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s32m-po2	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s32m-po3	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s32m-po4	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=4 pu_p_active=4 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s32m-po5	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=5 pu_p_active=5 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s32m-po6	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s32m-po7	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=7 pu_p_active=7 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s32m-po8	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s512m-po1	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=1 pu_p_active=1 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s512m-po2	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s512m-po3	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s512m-po4	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=4 pu_p_active=4 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s512m-po5	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=5 pu_p_active=5 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s512m-po6	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s512m-po7	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=7 pu_p_active=7 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s512m-po8	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s64m-po1	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=1 pu_p_active=1 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s64m-po2	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s64m-po3	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s64m-po4	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=4 pu_p_active=4 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s64m-po5	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=5 pu_p_active=5 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s64m-po6	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s64m-po7	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=7 pu_p_active=7 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/nap-s64m-po8	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8 pu_share_promote_pm=0	fig6
+d60f-replay/ablation/ra-s128m-po1	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=1 pu_p_active=1 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s128m-po2	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s128m-po3	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s128m-po4	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=4 pu_p_active=4 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s128m-po5	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=5 pu_p_active=5 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s128m-po6	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s128m-po7	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=7 pu_p_active=7 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s128m-po8	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s256m-po1	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=1 pu_p_active=1 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s256m-po2	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s256m-po3	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s256m-po4	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=4 pu_p_active=4 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s256m-po5	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=5 pu_p_active=5 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s256m-po6	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s256m-po7	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=7 pu_p_active=7 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s256m-po8	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s32m-po1	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=1 pu_p_active=1 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s32m-po2	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s32m-po3	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s32m-po4	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=4 pu_p_active=4 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s32m-po5	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=5 pu_p_active=5 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s32m-po6	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s32m-po7	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=7 pu_p_active=7 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s32m-po8	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s512m-po1	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=1 pu_p_active=1 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s512m-po2	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s512m-po3	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s512m-po4	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=4 pu_p_active=4 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s512m-po5	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=5 pu_p_active=5 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s512m-po6	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s512m-po7	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=7 pu_p_active=7 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s512m-po8	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s64m-po1	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=1 pu_p_active=1 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s64m-po2	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s64m-po3	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s64m-po4	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=4 pu_p_active=4 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s64m-po5	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=5 pu_p_active=5 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s64m-po6	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s64m-po7	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=7 pu_p_active=7 pu_evict_margin=1000000	fig6
+d60f-replay/ablation/ra-s64m-po8	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8 pu_evict_margin=1000000	fig6
+d60f-replay/sepbit/sb-s128m	sepbit	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24 sepbit=1	fig7
+d60f-replay/sepbit/sb-s32m	sepbit	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24 sepbit=1	fig3,fig5,fig7,tab3
+d60f-replay/v2r/s128m-po1	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=1 pu_p_active=1	fig6,fig7
+d60f-replay/v2r/s128m-po2	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2	fig6,fig7
+d60f-replay/v2r/s128m-po3	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig6,fig7
+d60f-replay/v2r/s128m-po4	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig6,fig7
+d60f-replay/v2r/s128m-po5	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=5 pu_p_active=5	fig6,fig7
+d60f-replay/v2r/s128m-po6	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig6,fig7
+d60f-replay/v2r/s128m-po7	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=7 pu_p_active=7	fig6,fig7
+d60f-replay/v2r/s128m-po8	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8	fig6,fig7
+d60f-replay/v2r/s256m-po1	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=1 pu_p_active=1	fig6,fig7
+d60f-replay/v2r/s256m-po2	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2	fig6,fig7
+d60f-replay/v2r/s256m-po3	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig6,fig7
+d60f-replay/v2r/s256m-po4	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig6,fig7
+d60f-replay/v2r/s256m-po5	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=5 pu_p_active=5	fig6,fig7
+d60f-replay/v2r/s256m-po6	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig6,fig7
+d60f-replay/v2r/s256m-po7	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=7 pu_p_active=7	fig6,fig7
+d60f-replay/v2r/s256m-po8	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8	fig6,fig7
+d60f-replay/v2r/s32m-po1	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=1 pu_p_active=1	fig6,fig7
+d60f-replay/v2r/s32m-po2	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2	fig6,fig7
+d60f-replay/v2r/s32m-po3	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig6,fig7
+d60f-replay/v2r/s32m-po4	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig6,fig7
+d60f-replay/v2r/s32m-po5	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=5 pu_p_active=5	fig6,fig7
+d60f-replay/v2r/s32m-po6	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig3,fig5,fig6,fig7,fig8,tab3
+d60f-replay/v2r/s32m-po7	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=7 pu_p_active=7	fig6,fig7
+d60f-replay/v2r/s32m-po8	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8	fig6,fig7
+d60f-replay/v2r/s512m-po1	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=1 pu_p_active=1	fig6,fig7
+d60f-replay/v2r/s512m-po2	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2	fig6,fig7
+d60f-replay/v2r/s512m-po3	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig6,fig7
+d60f-replay/v2r/s512m-po4	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig6,fig7
+d60f-replay/v2r/s512m-po5	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=5 pu_p_active=5	fig6,fig7
+d60f-replay/v2r/s512m-po6	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig6,fig7
+d60f-replay/v2r/s512m-po7	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=7 pu_p_active=7	fig6,fig7
+d60f-replay/v2r/s512m-po8	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8	fig6,fig7
+d60f-replay/v2r/s64m-po1	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=1 pu_p_active=1	fig6,fig7
+d60f-replay/v2r/s64m-po2	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2	fig6,fig7
+d60f-replay/v2r/s64m-po3	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig6,fig7
+d60f-replay/v2r/s64m-po4	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig6,fig7
+d60f-replay/v2r/s64m-po5	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=5 pu_p_active=5	fig6,fig7
+d60f-replay/v2r/s64m-po6	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig6,fig7
+d60f-replay/v2r/s64m-po7	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=7 pu_p_active=7	fig6,fig7
+d60f-replay/v2r/s64m-po8	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8	fig6,fig7
+d60f-replay/v2r/vanilla-s128m	main	512	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig6,fig7
+d60f-replay/v2r/vanilla-s256m	main	256	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig6,fig7
+d60f-replay/v2r/vanilla-s32m	main	2048	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig3,fig5,fig6,fig7,fig8,tab3
+d60f-replay/v2r/vanilla-s512m	main	128	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig6,fig7
+d60f-replay/v2r/vanilla-s64m	main	1024	68853694464	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig6,fig7
+d60f-replay/v3r/s128m-po1	main	517	69526093824	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=1 pu_p_active=1	fig7
+d60f-replay/v3r/s128m-po2	main	518	69660573696	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2	fig7
+d60f-replay/v3r/s128m-po3	main	519	69795053568	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig7
+d60f-replay/v3r/s128m-po4	main	520	69929533440	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig7
+d60f-replay/v3r/s128m-po5	main	521	70064013312	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=5 pu_p_active=5	fig7
+d60f-replay/v3r/s128m-po6	main	522	70198493184	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+d60f-replay/v3r/s128m-po7	main	522	70198493184	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=7 pu_p_active=7	fig7
+d60f-replay/v3r/s128m-po8	main	522	70198493184	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8	fig7
+d60f-replay/v3r/s256m-po1	main	261	70198493184	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=1 pu_p_active=1	fig7
+d60f-replay/v3r/s256m-po2	main	262	70467452928	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2	fig7
+d60f-replay/v3r/s256m-po3	main	263	70736412672	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig7
+d60f-replay/v3r/s256m-po4	main	264	71005372416	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig7
+d60f-replay/v3r/s256m-po5	main	265	71274332160	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=5 pu_p_active=5	fig7
+d60f-replay/v3r/s256m-po6	main	266	71543291904	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+d60f-replay/v3r/s256m-po7	main	266	71543291904	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=7 pu_p_active=7	fig7
+d60f-replay/v3r/s256m-po8	main	266	71543291904	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8	fig7
+d60f-replay/v3r/s32m-po1	main	2053	69021794304	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=1 pu_p_active=1	fig7
+d60f-replay/v3r/s32m-po2	main	2054	69055414272	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2	fig7
+d60f-replay/v3r/s32m-po3	main	2055	69089034240	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig7
+d60f-replay/v3r/s32m-po4	main	2056	69122654208	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig7
+d60f-replay/v3r/s32m-po5	main	2057	69156274176	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=5 pu_p_active=5	fig7
+d60f-replay/v3r/s32m-po6	main	2058	69189894144	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+d60f-replay/v3r/s32m-po7	main	2058	69189894144	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=7 pu_p_active=7	fig7
+d60f-replay/v3r/s32m-po8	main	2058	69189894144	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8	fig7
+d60f-replay/v3r/s512m-po1	main	133	71543291904	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=1 pu_p_active=1	fig7
+d60f-replay/v3r/s512m-po2	main	134	72081211392	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2	fig7
+d60f-replay/v3r/s512m-po3	main	135	72619130880	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig7
+d60f-replay/v3r/s512m-po4	main	136	73157050368	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig7
+d60f-replay/v3r/s512m-po5	main	137	73694969856	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=5 pu_p_active=5	fig7
+d60f-replay/v3r/s512m-po6	main	138	74232889344	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+d60f-replay/v3r/s512m-po7	main	138	74232889344	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=7 pu_p_active=7	fig7
+d60f-replay/v3r/s512m-po8	main	138	74232889344	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8	fig7
+d60f-replay/v3r/s64m-po1	main	1029	69189894144	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=1 pu_p_active=1	fig7
+d60f-replay/v3r/s64m-po2	main	1030	69257134080	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2	fig7
+d60f-replay/v3r/s64m-po3	main	1031	69324374016	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig7
+d60f-replay/v3r/s64m-po4	main	1032	69391613952	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig7
+d60f-replay/v3r/s64m-po5	main	1033	69458853888	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=5 pu_p_active=5	fig7
+d60f-replay/v3r/s64m-po6	main	1034	69526093824	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+d60f-replay/v3r/s64m-po7	main	1034	69526093824	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=7 pu_p_active=7	fig7
+d60f-replay/v3r/s64m-po8	main	1034	69526093824	68719476736	64424509440	186775044	d60-recapture/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8	fig7
+d60f-replay/v3r/vanilla-s128m-po1	main	517	69526093824	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s128m-po2	main	518	69660573696	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s128m-po3	main	519	69795053568	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s128m-po4	main	520	69929533440	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s128m-po5	main	521	70064013312	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s128m-po6	main	522	70198493184	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s128m-po7	main	522	70198493184	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s128m-po8	main	522	70198493184	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s256m-po1	main	261	70198493184	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s256m-po2	main	262	70467452928	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s256m-po3	main	263	70736412672	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s256m-po4	main	264	71005372416	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s256m-po5	main	265	71274332160	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s256m-po6	main	266	71543291904	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s256m-po7	main	266	71543291904	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s256m-po8	main	266	71543291904	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s32m-po1	main	2053	69021794304	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s32m-po2	main	2054	69055414272	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s32m-po3	main	2055	69089034240	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s32m-po4	main	2056	69122654208	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s32m-po5	main	2057	69156274176	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s32m-po6	main	2058	69189894144	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s32m-po7	main	2058	69189894144	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s32m-po8	main	2058	69189894144	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s512m-po1	main	133	71543291904	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s512m-po2	main	134	72081211392	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s512m-po3	main	135	72619130880	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s512m-po4	main	136	73157050368	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s512m-po5	main	137	73694969856	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s512m-po6	main	138	74232889344	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s512m-po7	main	138	74232889344	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s512m-po8	main	138	74232889344	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s64m-po1	main	1029	69189894144	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s64m-po2	main	1030	69257134080	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s64m-po3	main	1031	69324374016	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s64m-po4	main	1032	69391613952	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s64m-po5	main	1033	69458853888	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s64m-po6	main	1034	69526093824	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s64m-po7	main	1034	69526093824	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+d60f-replay/v3r/vanilla-s64m-po8	main	1034	69526093824	68719476736	64424509440	186775044	d60-recapture/d60f.trace	--mask-w 24	fig7
+fstream-like/cells/fs-s128m-d60f-hook	main	512	68853694464	68719476736	64424509440	186775044	fstream-like/traces/d60f-hook.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig7
+fstream-like/cells/fs-s32m-d60f-hook	main	2048	68853694464	68719476736	64424509440	186775044	fstream-like/traces/d60f-hook.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,fig7,tab3
+fstream-like/cells/fs-s32m-kdct-hook	main	2048	68853694464	68719476736	64424509440	29574506	fstream-like/traces/kdct-hook.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,tab3
+fstream-like/cells/fs-s32m-kdct-r1-s101	main	2048	68853694464	68719476736	64424509440	29574506	fstream-like/traces/kdct-r1-s101.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,tab3
+fstream-like/cells/fs-s32m-kdct-r1-s202	main	2048	68853694464	68719476736	64424509440	29574506	fstream-like/traces/kdct-r1-s202.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,tab3
+fstream-like/cells/fs-s32m-kdct-r1-s303	main	2048	68853694464	68719476736	64424509440	29574506	fstream-like/traces/kdct-r1-s303.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,tab3
+fstream-like/cells/fs-s32m-kdct-shuf	main	2048	68853694464	68719476736	64424509440	29574506	fstream-like/traces/kdct-shuf.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,tab3
+fstream-like/cells/fs-s32m-mixf2-hook	main	2048	68853694464	68719476736	64424509440	158970735	fstream-like/traces/mixf2-hook.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,tab3
+fstream-like/cells/fs-s32m-synth-hook	main	2048	68853694464	68719476736	64424509440	29393609	fstream-like/traces/synth-hook.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,tab3
+fstream-like/cells/fs-s32m-synth-r1-s101	main	2048	68853694464	68719476736	64424509440	29393609	fstream-like/traces/synth-r1-s101.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,tab3
+fstream-like/cells/fs-s32m-synth-r1-s202	main	2048	68853694464	68719476736	64424509440	29393609	fstream-like/traces/synth-r1-s202.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,tab3
+fstream-like/cells/fs-s32m-synth-r1-s303	main	2048	68853694464	68719476736	64424509440	29393609	fstream-like/traces/synth-r1-s303.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,tab3
+fstream-like/cells/fs-s32m-synth-shuf	main	2048	68853694464	68719476736	64424509440	29393609	fstream-like/traces/synth-shuf.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,tab3
+mixgraph-full-v2/replay/ad-s8208-po6	main	2048	68853694464	68719476736	64424509440	158970735	mixgraph-full-v2/mixf2.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig3,fig5,tab3
+mixgraph-full-v2/replay/ad-s8208-sb	sepbit	2048	68853694464	68719476736	64424509440	158970735	mixgraph-full-v2/mixf2.trace	--mask-w 24 sepbit=1	fig3,fig5,tab3
+mixgraph-full-v2/replay/ad-s8208-van	main	2048	68853694464	68719476736	64424509440	158970735	mixgraph-full-v2/mixf2.trace	--mask-w 24	fig3,fig5,tab3
+synth-replay/envelope/cells/sb-ad-s32m-hook	sepbit	2048	68853694464	68719476736	64424509440	29393609	synth-singlefile-capture/synth1.trace	--mask-w 24 sepbit=1	fig3,fig5,tab3
+synth-replay/envelope/cells/sb-ad-s32m-r1-s101	sepbit	2048	68853694464	68719476736	64424509440	29393609	synth-replay/envelope/traces/r1-s101.trace	--mask-w 24 sepbit=1	fig3,fig5,tab3
+synth-replay/envelope/cells/sb-ad-s32m-r1-s202	sepbit	2048	68853694464	68719476736	64424509440	29393609	synth-replay/envelope/traces/r1-s202.trace	--mask-w 24 sepbit=1	fig3,fig5,tab3
+synth-replay/envelope/cells/sb-ad-s32m-r1-s303	sepbit	2048	68853694464	68719476736	64424509440	29393609	synth-replay/envelope/traces/r1-s303.trace	--mask-w 24 sepbit=1	fig3,fig5,tab3
+synth-replay/envelope/cells/sb-ad-s32m-shuf	sepbit	2048	68853694464	68719476736	64424509440	29393609	synth-replay/envelope/traces/shuf.trace	--mask-w 24 sepbit=1	fig3,fig5,tab3
+synth-replay/envelope/cells/van-ad-s32m-hook	main	2048	68853694464	68719476736	64424509440	29393609	synth-singlefile-capture/synth1.trace	--mask-w 24	fig3,fig5,tab3
+synth-replay/envelope/cells/van-ad-s32m-r1-s101	main	2048	68853694464	68719476736	64424509440	29393609	synth-replay/envelope/traces/r1-s101.trace	--mask-w 24	fig3,fig5,tab3
+synth-replay/envelope/cells/van-ad-s32m-r1-s202	main	2048	68853694464	68719476736	64424509440	29393609	synth-replay/envelope/traces/r1-s202.trace	--mask-w 24	fig3,fig5,tab3
+synth-replay/envelope/cells/van-ad-s32m-r1-s303	main	2048	68853694464	68719476736	64424509440	29393609	synth-replay/envelope/traces/r1-s303.trace	--mask-w 24	fig3,fig5,tab3
+synth-replay/envelope/cells/van-ad-s32m-shuf	main	2048	68853694464	68719476736	64424509440	29393609	synth-replay/envelope/traces/shuf.trace	--mask-w 24	fig3,fig5,tab3
+varmail-replay/cells-vm3/dct-s32m-po4-hook	main	256	8606711808	8589934592	8053063680	3695460	varmail-stock-capture/vm3.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig3,fig5,tab3
+varmail-replay/cells-vm3/dct-s32m-po4-r1-s101	main	256	8606711808	8589934592	8053063680	3695460	varmail-replay/traces/vm3-r1-s101.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig3,fig5,tab3
+varmail-replay/cells-vm3/dct-s32m-po4-r1-s202	main	256	8606711808	8589934592	8053063680	3695460	varmail-replay/traces/vm3-r1-s202.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig3,fig5,tab3
+varmail-replay/cells-vm3/dct-s32m-po4-r1-s303	main	256	8606711808	8589934592	8053063680	3695460	varmail-replay/traces/vm3-r1-s303.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig3,fig5,tab3
+varmail-replay/cells-vm3/dct-s32m-po4-shuf	main	256	8606711808	8589934592	8053063680	3695460	varmail-replay/traces/vm3-shuf.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig3,fig5,tab3
+varmail-replay/cells-vm3/fs-s32m-hook	main	256	8606711808	8589934592	8053063680	3695460	varmail-replay/traces/vm3-fs.trace	dctag_w=21 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,tab3
+varmail-replay/cells-vm3/fs-s32m-r1-s101	main	256	8606711808	8589934592	8053063680	3695460	varmail-replay/traces/vm3-r1-s101-fs.trace	dctag_w=21 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,tab3
+varmail-replay/cells-vm3/fs-s32m-r1-s202	main	256	8606711808	8589934592	8053063680	3695460	varmail-replay/traces/vm3-r1-s202-fs.trace	dctag_w=21 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,tab3
+varmail-replay/cells-vm3/fs-s32m-r1-s303	main	256	8606711808	8589934592	8053063680	3695460	varmail-replay/traces/vm3-r1-s303-fs.trace	dctag_w=21 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,tab3
+varmail-replay/cells-vm3/fs-s32m-shuf	main	256	8606711808	8589934592	8053063680	3695460	varmail-replay/traces/vm3-shuf-fs.trace	dctag_w=21 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,tab3
+varmail-replay/cells-vm3/sb-s32m-hook	sepbit	256	8606711808	8589934592	8053063680	3695460	varmail-stock-capture/vm3.trace	--mask-w 21 sepbit=1	fig3,fig5,tab3
+varmail-replay/cells-vm3/sb-s32m-r1-s101	sepbit	256	8606711808	8589934592	8053063680	3695460	varmail-replay/traces/vm3-r1-s101.trace	--mask-w 21 sepbit=1	fig3,fig5,tab3
+varmail-replay/cells-vm3/sb-s32m-r1-s202	sepbit	256	8606711808	8589934592	8053063680	3695460	varmail-replay/traces/vm3-r1-s202.trace	--mask-w 21 sepbit=1	fig3,fig5,tab3
+varmail-replay/cells-vm3/sb-s32m-r1-s303	sepbit	256	8606711808	8589934592	8053063680	3695460	varmail-replay/traces/vm3-r1-s303.trace	--mask-w 21 sepbit=1	fig3,fig5,tab3
+varmail-replay/cells-vm3/sb-s32m-shuf	sepbit	256	8606711808	8589934592	8053063680	3695460	varmail-replay/traces/vm3-shuf.trace	--mask-w 21 sepbit=1	fig3,fig5,tab3
+varmail-replay/cells-vm3/van-s32m-hook	main	256	8606711808	8589934592	8053063680	3695460	varmail-stock-capture/vm3.trace	--mask-w 21	fig3,fig5,tab3
+varmail-replay/cells-vm3/van-s32m-r1-s101	main	256	8606711808	8589934592	8053063680	3695460	varmail-replay/traces/vm3-r1-s101.trace	--mask-w 21	fig3,fig5,tab3
+varmail-replay/cells-vm3/van-s32m-r1-s202	main	256	8606711808	8589934592	8053063680	3695460	varmail-replay/traces/vm3-r1-s202.trace	--mask-w 21	fig3,fig5,tab3
+varmail-replay/cells-vm3/van-s32m-r1-s303	main	256	8606711808	8589934592	8053063680	3695460	varmail-replay/traces/vm3-r1-s303.trace	--mask-w 21	fig3,fig5,tab3
+varmail-replay/cells-vm3/van-s32m-shuf	main	256	8606711808	8589934592	8053063680	3695460	varmail-replay/traces/vm3-shuf.trace	--mask-w 21	fig3,fig5,tab3
+varmail-replay/cells/dct-s32m-po4-hook	main	256	8606711808	8589934592	8053063680	3630548	varmail-stock-capture/vm2.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig3,fig5,tab3
+varmail-replay/cells/dct-s32m-po4-r1-s101	main	256	8606711808	8589934592	8053063680	3630548	varmail-replay/traces/vm2-r1-s101.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig3,fig5,tab3
+varmail-replay/cells/dct-s32m-po4-r1-s202	main	256	8606711808	8589934592	8053063680	3630548	varmail-replay/traces/vm2-r1-s202.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig3,fig5,tab3
+varmail-replay/cells/dct-s32m-po4-r1-s303	main	256	8606711808	8589934592	8053063680	3630548	varmail-replay/traces/vm2-r1-s303.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig3,fig5,tab3
+varmail-replay/cells/dct-s32m-po4-shuf	main	256	8606711808	8589934592	8053063680	3630548	varmail-replay/traces/vm2-shuf.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig3,fig5,tab3
+varmail-replay/cells/fs-s32m-hook	main	256	8606711808	8589934592	8053063680	3630548	varmail-replay/traces/vm2-fs.trace	dctag_w=21 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,tab3
+varmail-replay/cells/fs-s32m-r1-s101	main	256	8606711808	8589934592	8053063680	3630548	varmail-replay/traces/vm2-r1-s101-fs.trace	dctag_w=21 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,tab3
+varmail-replay/cells/fs-s32m-r1-s202	main	256	8606711808	8589934592	8053063680	3630548	varmail-replay/traces/vm2-r1-s202-fs.trace	dctag_w=21 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,tab3
+varmail-replay/cells/fs-s32m-r1-s303	main	256	8606711808	8589934592	8053063680	3630548	varmail-replay/traces/vm2-r1-s303-fs.trace	dctag_w=21 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,tab3
+varmail-replay/cells/fs-s32m-shuf	main	256	8606711808	8589934592	8053063680	3630548	varmail-replay/traces/vm2-shuf-fs.trace	dctag_w=21 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,tab3
+varmail-replay/cells/sb-s32m-hook	sepbit	256	8606711808	8589934592	8053063680	3630548	varmail-stock-capture/vm2.trace	--mask-w 21 sepbit=1	fig3,fig5,tab3
+varmail-replay/cells/sb-s32m-r1-s101	sepbit	256	8606711808	8589934592	8053063680	3630548	varmail-replay/traces/vm2-r1-s101.trace	--mask-w 21 sepbit=1	fig3,fig5,tab3
+varmail-replay/cells/sb-s32m-r1-s202	sepbit	256	8606711808	8589934592	8053063680	3630548	varmail-replay/traces/vm2-r1-s202.trace	--mask-w 21 sepbit=1	fig3,fig5,tab3
+varmail-replay/cells/sb-s32m-r1-s303	sepbit	256	8606711808	8589934592	8053063680	3630548	varmail-replay/traces/vm2-r1-s303.trace	--mask-w 21 sepbit=1	fig3,fig5,tab3
+varmail-replay/cells/sb-s32m-shuf	sepbit	256	8606711808	8589934592	8053063680	3630548	varmail-replay/traces/vm2-shuf.trace	--mask-w 21 sepbit=1	fig3,fig5,tab3
+varmail-replay/cells/van-s32m-hook	main	256	8606711808	8589934592	8053063680	3630548	varmail-stock-capture/vm2.trace	--mask-w 21	fig3,fig5,tab3
+varmail-replay/cells/van-s32m-r1-s101	main	256	8606711808	8589934592	8053063680	3630548	varmail-replay/traces/vm2-r1-s101.trace	--mask-w 21	fig3,fig5,tab3
+varmail-replay/cells/van-s32m-r1-s202	main	256	8606711808	8589934592	8053063680	3630548	varmail-replay/traces/vm2-r1-s202.trace	--mask-w 21	fig3,fig5,tab3
+varmail-replay/cells/van-s32m-r1-s303	main	256	8606711808	8589934592	8053063680	3630548	varmail-replay/traces/vm2-r1-s303.trace	--mask-w 21	fig3,fig5,tab3
+varmail-replay/cells/van-s32m-shuf	main	256	8606711808	8589934592	8053063680	3630548	varmail-replay/traces/vm2-shuf.trace	--mask-w 21	fig3,fig5,tab3
+discard-capture/cells/ddisc-dct-s32m-po6	main	2048	68853694464	68719476736	64424509440	188052289	discard-capture/rocksdb/ddisc.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig5
+discard-capture/cells/ddisc-fs-s32m	main	2048	68853694464	68719476736	64424509440	188052289	discard-capture/traces/ddisc-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig5
+discard-capture/cells/ddisc-sb-s32m	sepbit	2048	68853694464	68719476736	64424509440	188052289	discard-capture/rocksdb/ddisc.trace	--mask-w 24 sepbit=1	fig5
+discard-capture/cells/ddisc-van-s32m	main	2048	68853694464	68719476736	64424509440	188052289	discard-capture/rocksdb/ddisc.trace	--mask-w 24	fig5
+discard-capture/cells/k2disc-pc40-dct-s128m-po9	main	320	43033559040	68719476736	64424509440	32839985	discard-capture/k2r/k2disc.trace	dctag_w=24 gc_affinity=0 pu_p_open=9 pu_p_active=9	fig5
+discard-capture/cells/k2disc-pc40-dct-s32m-po9	main	1280	43033559040	68719476736	64424509440	32839985	discard-capture/k2r/k2disc.trace	dctag_w=24 gc_affinity=0 pu_p_open=9 pu_p_active=9	fig5
+discard-capture/cells/k2disc-pc40-fs-s128m	main	320	43033559040	68719476736	64424509440	32839985	discard-capture/traces/k2disc-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig5
+discard-capture/cells/k2disc-pc40-fs-s32m	main	1280	43033559040	68719476736	64424509440	32839985	discard-capture/traces/k2disc-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig5
+discard-capture/cells/k2disc-pc40-sb-s128m	sepbit	320	43033559040	68719476736	64424509440	32839985	discard-capture/k2r/k2disc.trace	--mask-w 24 sepbit=1	fig5
+discard-capture/cells/k2disc-pc40-sb-s32m	sepbit	1280	43033559040	68719476736	64424509440	32839985	discard-capture/k2r/k2disc.trace	--mask-w 24 sepbit=1	fig5
+discard-capture/cells/k2disc-pc40-van-s128m	main	320	43033559040	68719476736	64424509440	32839985	discard-capture/k2r/k2disc.trace	--mask-w 24	fig5
+discard-capture/cells/k2disc-pc40-van-s32m	main	1280	43033559040	68719476736	64424509440	32839985	discard-capture/k2r/k2disc.trace	--mask-w 24	fig5
+discard-capture/cells/kdisc-dct-s32m-po9	main	2048	68853694464	68719476736	64424509440	29592661	discard-capture/kafka/kdisc.trace	dctag_w=24 gc_affinity=0 pu_p_open=9 pu_p_active=9	fig5
+discard-capture/cells/kdisc-fs-s32m	main	2048	68853694464	68719476736	64424509440	29592661	discard-capture/traces/kdisc-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig5
+discard-capture/cells/kdisc-sb-s32m	sepbit	2048	68853694464	68719476736	64424509440	29592661	discard-capture/kafka/kdisc.trace	--mask-w 24 sepbit=1	fig5
+discard-capture/cells/kdisc-van-s32m	main	2048	68853694464	68719476736	64424509440	29592661	discard-capture/kafka/kdisc.trace	--mask-w 24	fig5
+mistag/cells-cf/d60f-s32m-mis-collide-r1-s101	main	2048	68853694464	68719476736	64424509440	186775044	mistag/traces-cf/d60f-r1-s101-collide.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+mistag/cells-cf/d60f-s32m-mis-collide-r1-s202	main	2048	68853694464	68719476736	64424509440	186775044	mistag/traces-cf/d60f-r1-s202-collide.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+mistag/cells-cf/d60f-s32m-mis-collide-r1-s303	main	2048	68853694464	68719476736	64424509440	186775044	mistag/traces-cf/d60f-r1-s303-collide.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+mistag/cells-cf/d60f-s32m-mis-random-0.01-r1-s101	main	2048	68853694464	68719476736	64424509440	186775044	mistag/traces-cf/d60f-r1-s101-random-0.01.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+mistag/cells-cf/d60f-s32m-mis-random-0.01-r1-s202	main	2048	68853694464	68719476736	64424509440	186775044	mistag/traces-cf/d60f-r1-s202-random-0.01.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+mistag/cells-cf/d60f-s32m-mis-random-0.01-r1-s303	main	2048	68853694464	68719476736	64424509440	186775044	mistag/traces-cf/d60f-r1-s303-random-0.01.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+mistag/cells-cf/d60f-s32m-mis-random-0.05-r1-s101	main	2048	68853694464	68719476736	64424509440	186775044	mistag/traces-cf/d60f-r1-s101-random-0.05.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+mistag/cells-cf/d60f-s32m-mis-random-0.05-r1-s202	main	2048	68853694464	68719476736	64424509440	186775044	mistag/traces-cf/d60f-r1-s202-random-0.05.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+mistag/cells-cf/d60f-s32m-mis-random-0.05-r1-s303	main	2048	68853694464	68719476736	64424509440	186775044	mistag/traces-cf/d60f-r1-s303-random-0.05.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+mistag/cells-cf/d60f-s32m-mis-random-0.20-r1-s101	main	2048	68853694464	68719476736	64424509440	186775044	mistag/traces-cf/d60f-r1-s101-random-0.20.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+mistag/cells-cf/d60f-s32m-mis-random-0.20-r1-s202	main	2048	68853694464	68719476736	64424509440	186775044	mistag/traces-cf/d60f-r1-s202-random-0.20.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+mistag/cells-cf/d60f-s32m-mis-random-0.20-r1-s303	main	2048	68853694464	68719476736	64424509440	186775044	mistag/traces-cf/d60f-r1-s303-random-0.20.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+mistag/cells-cf/kdct-s32m-mis-collide-r1-s101	main	2048	68853694464	68719476736	64424509440	29574506	mistag/traces-cf/kdct-r1-s101-collide.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+mistag/cells-cf/kdct-s32m-mis-collide-r1-s202	main	2048	68853694464	68719476736	64424509440	29574506	mistag/traces-cf/kdct-r1-s202-collide.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+mistag/cells-cf/kdct-s32m-mis-collide-r1-s303	main	2048	68853694464	68719476736	64424509440	29574506	mistag/traces-cf/kdct-r1-s303-collide.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+mistag/cells-cf/kdct-s32m-mis-random-0.01-r1-s101	main	2048	68853694464	68719476736	64424509440	29574506	mistag/traces-cf/kdct-r1-s101-random-0.01.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+mistag/cells-cf/kdct-s32m-mis-random-0.01-r1-s202	main	2048	68853694464	68719476736	64424509440	29574506	mistag/traces-cf/kdct-r1-s202-random-0.01.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+mistag/cells-cf/kdct-s32m-mis-random-0.01-r1-s303	main	2048	68853694464	68719476736	64424509440	29574506	mistag/traces-cf/kdct-r1-s303-random-0.01.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+mistag/cells-cf/kdct-s32m-mis-random-0.05-r1-s101	main	2048	68853694464	68719476736	64424509440	29574506	mistag/traces-cf/kdct-r1-s101-random-0.05.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+mistag/cells-cf/kdct-s32m-mis-random-0.05-r1-s202	main	2048	68853694464	68719476736	64424509440	29574506	mistag/traces-cf/kdct-r1-s202-random-0.05.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+mistag/cells-cf/kdct-s32m-mis-random-0.05-r1-s303	main	2048	68853694464	68719476736	64424509440	29574506	mistag/traces-cf/kdct-r1-s303-random-0.05.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+mistag/cells-cf/kdct-s32m-mis-random-0.20-r1-s101	main	2048	68853694464	68719476736	64424509440	29574506	mistag/traces-cf/kdct-r1-s101-random-0.20.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+mistag/cells-cf/kdct-s32m-mis-random-0.20-r1-s202	main	2048	68853694464	68719476736	64424509440	29574506	mistag/traces-cf/kdct-r1-s202-random-0.20.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+mistag/cells-cf/kdct-s32m-mis-random-0.20-r1-s303	main	2048	68853694464	68719476736	64424509440	29574506	mistag/traces-cf/kdct-r1-s303-random-0.20.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+mistag/cells/d60f-s32m-mis-collide	main	2048	68853694464	68719476736	64424509440	186775044	mistag/traces/d60f-collide-88-to-166.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+mistag/cells/d60f-s32m-mis-random-0.01	main	2048	68853694464	68719476736	64424509440	186775044	mistag/traces/d60f-random-0.01-weighted.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+mistag/cells/d60f-s32m-mis-random-0.05	main	2048	68853694464	68719476736	64424509440	186775044	mistag/traces/d60f-random-0.05-weighted.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+mistag/cells/d60f-s32m-mis-random-0.20	main	2048	68853694464	68719476736	64424509440	186775044	mistag/traces/d60f-random-0.20-weighted.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+mistag/cells/kdct-s32m-mis-collide	main	2048	68853694464	68719476736	64424509440	29574506	mistag/traces/kdct-collide-26-to-172.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+mistag/cells/kdct-s32m-mis-random-0.01	main	2048	68853694464	68719476736	64424509440	29574506	mistag/traces/kdct-random-0.01-weighted.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+mistag/cells/kdct-s32m-mis-random-0.05	main	2048	68853694464	68719476736	64424509440	29574506	mistag/traces/kdct-random-0.05-weighted.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+mistag/cells/kdct-s32m-mis-random-0.20	main	2048	68853694464	68719476736	64424509440	29574506	mistag/traces/kdct-random-0.20-weighted.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+multitenant/cells/mt-s32m-pc52-dct-po8	main	1664	55943626752	68719476736	64424509440	93186815	multitenant/mt.trace.direct	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8	fig5
+multitenant/cells/mt-s32m-pc52-fs	main	1664	55943626752	68719476736	64424509440	93186815	multitenant/traces/mt-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig5
+multitenant/cells/mt-s32m-pc52-sb	sepbit	1664	55943626752	68719476736	64424509440	93186815	multitenant/mt.trace.direct	--mask-w 24 sepbit=1	fig5
+multitenant/cells/mt-s32m-pc52-van	main	1664	55943626752	68719476736	64424509440	93186815	multitenant/mt.trace.direct	--mask-w 24	fig5
+multitenant/cells/mtn-s32m-pc64-dct-po8	main	2048	68853694464	68719476736	64424509440	93532499	multitenant/mtn.trace.direct	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8	fig5
+multitenant/cells/mtn-s32m-pc64-fs	main	2048	68853694464	68719476736	64424509440	93532499	multitenant/traces/mtn-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig5
+multitenant/cells/mtn-s32m-pc64-sb	sepbit	2048	68853694464	68719476736	64424509440	93532499	multitenant/mtn.trace.direct	--mask-w 24 sepbit=1	fig5
+multitenant/cells/mtn-s32m-pc64-van	main	2048	68853694464	68719476736	64424509440	93532499	multitenant/mtn.trace.direct	--mask-w 24	fig5
+oracle-envelope/cells/d60f-s128m-dct-r1-s101	main	512	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-r1-s101.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+oracle-envelope/cells/d60f-s128m-dct-r1-s202	main	512	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-r1-s202.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+oracle-envelope/cells/d60f-s128m-dct-r1-s303	main	512	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-r1-s303.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+oracle-envelope/cells/d60f-s128m-dct-shuf	main	512	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-shuf.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+oracle-envelope/cells/d60f-s128m-fk-r1-s101	main	512	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-r1-s101-fk.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+oracle-envelope/cells/d60f-s128m-fk-r1-s202	main	512	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-r1-s202-fk.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+oracle-envelope/cells/d60f-s128m-fk-r1-s303	main	512	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-r1-s303-fk.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+oracle-envelope/cells/d60f-s128m-fk-shuf	main	512	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-shuf-fk.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+oracle-envelope/cells/d60f-s128m-van-r1-s101	main	512	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-r1-s101.trace	--mask-w 24	fig7
+oracle-envelope/cells/d60f-s128m-van-r1-s202	main	512	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-r1-s202.trace	--mask-w 24	fig7
+oracle-envelope/cells/d60f-s128m-van-r1-s303	main	512	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-r1-s303.trace	--mask-w 24	fig7
+oracle-envelope/cells/d60f-s128m-van-shuf	main	512	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-shuf.trace	--mask-w 24	fig7
+oracle-envelope/cells/d60f-s32m-dct-r1-s101	main	2048	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-r1-s101.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig3,fig5,fig7,tab3
+oracle-envelope/cells/d60f-s32m-dct-r1-s202	main	2048	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-r1-s202.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig3,fig5,fig7,tab3
+oracle-envelope/cells/d60f-s32m-dct-r1-s303	main	2048	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-r1-s303.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig3,fig5,fig7,tab3
+oracle-envelope/cells/d60f-s32m-dct-shuf	main	2048	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-shuf.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig3,fig5,fig7,tab3
+oracle-envelope/cells/d60f-s32m-fk-r1-s101	main	2048	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-r1-s101-fk.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig3,fig5,fig7,tab3
+oracle-envelope/cells/d60f-s32m-fk-r1-s202	main	2048	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-r1-s202-fk.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig3,fig5,fig7,tab3
+oracle-envelope/cells/d60f-s32m-fk-r1-s303	main	2048	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-r1-s303-fk.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig3,fig5,fig7,tab3
+oracle-envelope/cells/d60f-s32m-fk-shuf	main	2048	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-shuf-fk.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+oracle-envelope/cells/d60f-s32m-van-r1-s101	main	2048	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-r1-s101.trace	--mask-w 24	fig3,fig5,fig7,fig8,tab3
+oracle-envelope/cells/d60f-s32m-van-r1-s202	main	2048	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-r1-s202.trace	--mask-w 24	fig3,fig5,fig7,fig8,tab3
+oracle-envelope/cells/d60f-s32m-van-r1-s303	main	2048	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-r1-s303.trace	--mask-w 24	fig3,fig5,fig7,fig8,tab3
+oracle-envelope/cells/d60f-s32m-van-shuf	main	2048	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-shuf.trace	--mask-w 24	fig3,fig5,fig7,tab3
+oracle-envelope/cells/ddisc-s32m-dct-r1-s101	main	2048	68853694464	68719476736	64424509440	188052289	oracle-envelope/traces/ddisc-r1-s101.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig5
+oracle-envelope/cells/ddisc-s32m-dct-r1-s202	main	2048	68853694464	68719476736	64424509440	188052289	oracle-envelope/traces/ddisc-r1-s202.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig5
+oracle-envelope/cells/ddisc-s32m-dct-r1-s303	main	2048	68853694464	68719476736	64424509440	188052289	oracle-envelope/traces/ddisc-r1-s303.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig5
+oracle-envelope/cells/ddisc-s32m-fk-r1-s101	main	2048	68853694464	68719476736	64424509440	188052289	oracle-envelope/traces/ddisc-r1-s101-fk.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig5
+oracle-envelope/cells/ddisc-s32m-fk-r1-s202	main	2048	68853694464	68719476736	64424509440	188052289	oracle-envelope/traces/ddisc-r1-s202-fk.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig5
+oracle-envelope/cells/ddisc-s32m-fk-r1-s303	main	2048	68853694464	68719476736	64424509440	188052289	oracle-envelope/traces/ddisc-r1-s303-fk.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig5
+oracle-envelope/cells/ddisc-s32m-van-r1-s101	main	2048	68853694464	68719476736	64424509440	188052289	oracle-envelope/traces/ddisc-r1-s101.trace	--mask-w 24	fig5
+oracle-envelope/cells/ddisc-s32m-van-r1-s202	main	2048	68853694464	68719476736	64424509440	188052289	oracle-envelope/traces/ddisc-r1-s202.trace	--mask-w 24	fig5
+oracle-envelope/cells/ddisc-s32m-van-r1-s303	main	2048	68853694464	68719476736	64424509440	188052289	oracle-envelope/traces/ddisc-r1-s303.trace	--mask-w 24	fig5
+oracle-envelope/cells/mixf2-s32m-dct-r1-s101	main	2048	68853694464	68719476736	64424509440	158970735	oracle-envelope/traces/mixf2-r1-s101.trace	dctag_w=24 pu_p_open=6 pu_p_active=6	fig3,fig5,tab3
+oracle-envelope/cells/mixf2-s32m-dct-r1-s202	main	2048	68853694464	68719476736	64424509440	158970735	oracle-envelope/traces/mixf2-r1-s202.trace	dctag_w=24 pu_p_open=6 pu_p_active=6	fig3,fig5,tab3
+oracle-envelope/cells/mixf2-s32m-dct-r1-s303	main	2048	68853694464	68719476736	64424509440	158970735	oracle-envelope/traces/mixf2-r1-s303.trace	dctag_w=24 pu_p_open=6 pu_p_active=6	fig3,fig5,tab3
+oracle-envelope/cells/mixf2-s32m-dct-shuf	main	2048	68853694464	68719476736	64424509440	158970735	oracle-envelope/traces/mixf2-shuf.trace	dctag_w=24 pu_p_open=6 pu_p_active=6	fig3,fig5,tab3
+oracle-envelope/cells/mixf2-s32m-fk-r1-s101	main	2048	68853694464	68719476736	64424509440	158970735	oracle-envelope/traces/mixf2-r1-s101-fk.trace	dctag_w=24 pu_p_open=6 pu_p_active=6	fig3,fig5,tab3
+oracle-envelope/cells/mixf2-s32m-fk-r1-s202	main	2048	68853694464	68719476736	64424509440	158970735	oracle-envelope/traces/mixf2-r1-s202-fk.trace	dctag_w=24 pu_p_open=6 pu_p_active=6	fig3,fig5,tab3
+oracle-envelope/cells/mixf2-s32m-fk-r1-s303	main	2048	68853694464	68719476736	64424509440	158970735	oracle-envelope/traces/mixf2-r1-s303-fk.trace	dctag_w=24 pu_p_open=6 pu_p_active=6	fig3,fig5,tab3
+oracle-envelope/cells/mixf2-s32m-van-r1-s101	main	2048	68853694464	68719476736	64424509440	158970735	oracle-envelope/traces/mixf2-r1-s101.trace	--mask-w 24	fig3,fig5,tab3
+oracle-envelope/cells/mixf2-s32m-van-r1-s202	main	2048	68853694464	68719476736	64424509440	158970735	oracle-envelope/traces/mixf2-r1-s202.trace	--mask-w 24	fig3,fig5,tab3
+oracle-envelope/cells/mixf2-s32m-van-r1-s303	main	2048	68853694464	68719476736	64424509440	158970735	oracle-envelope/traces/mixf2-r1-s303.trace	--mask-w 24	fig3,fig5,tab3
+oracle-envelope/cells/mixf2-s32m-van-shuf	main	2048	68853694464	68719476736	64424509440	158970735	oracle-envelope/traces/mixf2-shuf.trace	--mask-w 24	fig3,fig5,tab3
+oracle-envelope/cells/synth1-s32m-dct-r1-s101	main	2048	68853694464	68719476736	64424509440	29393609	oracle-envelope/traces/synth1-r1-s101.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig3,fig5,tab3
+oracle-envelope/cells/synth1-s32m-dct-r1-s202	main	2048	68853694464	68719476736	64424509440	29393609	oracle-envelope/traces/synth1-r1-s202.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig3,fig5,tab3
+oracle-envelope/cells/synth1-s32m-dct-r1-s303	main	2048	68853694464	68719476736	64424509440	29393609	oracle-envelope/traces/synth1-r1-s303.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig3,fig5,tab3
+oracle-envelope/cells/synth1-s32m-fk-r1-s101	main	2048	68853694464	68719476736	64424509440	29393609	oracle-envelope/traces/synth1-r1-s101-fk.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig3,fig5,tab3
+oracle-envelope/cells/synth1-s32m-fk-r1-s202	main	2048	68853694464	68719476736	64424509440	29393609	oracle-envelope/traces/synth1-r1-s202-fk.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig3,fig5,tab3
+oracle-envelope/cells/synth1-s32m-fk-r1-s303	main	2048	68853694464	68719476736	64424509440	29393609	oracle-envelope/traces/synth1-r1-s303-fk.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig3,fig5,tab3
+oracle-envelope/cells/synth1-s32m-van-r1-s101	main	2048	68853694464	68719476736	64424509440	29393609	oracle-envelope/traces/synth1-r1-s101.trace	--mask-w 24	fig3,fig5,tab3
+oracle-envelope/cells/synth1-s32m-van-r1-s202	main	2048	68853694464	68719476736	64424509440	29393609	oracle-envelope/traces/synth1-r1-s202.trace	--mask-w 24	fig3,fig5,tab3
+oracle-envelope/cells/synth1-s32m-van-r1-s303	main	2048	68853694464	68719476736	64424509440	29393609	oracle-envelope/traces/synth1-r1-s303.trace	--mask-w 24	fig3,fig5,tab3
+oracle-envelope/cells/vm2-s32m-dct-r1-s101	main	256	8606711808	8589934592	8053063680	3630548	oracle-envelope/traces/vm2-r1-s101.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig3,fig5,tab3
+oracle-envelope/cells/vm2-s32m-dct-r1-s202	main	256	8606711808	8589934592	8053063680	3630548	oracle-envelope/traces/vm2-r1-s202.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig3,fig5,tab3
+oracle-envelope/cells/vm2-s32m-dct-r1-s303	main	256	8606711808	8589934592	8053063680	3630548	oracle-envelope/traces/vm2-r1-s303.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig3,fig5,tab3
+oracle-envelope/cells/vm2-s32m-fk-r1-s101	main	256	8606711808	8589934592	8053063680	3630548	oracle-envelope/traces/vm2-r1-s101-fk.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig3,fig5,tab3
+oracle-envelope/cells/vm2-s32m-fk-r1-s202	main	256	8606711808	8589934592	8053063680	3630548	oracle-envelope/traces/vm2-r1-s202-fk.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig3,fig5,tab3
+oracle-envelope/cells/vm2-s32m-fk-r1-s303	main	256	8606711808	8589934592	8053063680	3630548	oracle-envelope/traces/vm2-r1-s303-fk.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig3,fig5,tab3
+oracle-envelope/cells/vm2-s32m-van-r1-s101	main	256	8606711808	8589934592	8053063680	3630548	oracle-envelope/traces/vm2-r1-s101.trace	--mask-w 21	fig3,fig5,tab3
+oracle-envelope/cells/vm2-s32m-van-r1-s202	main	256	8606711808	8589934592	8053063680	3630548	oracle-envelope/traces/vm2-r1-s202.trace	--mask-w 21	fig3,fig5,tab3
+oracle-envelope/cells/vm2-s32m-van-r1-s303	main	256	8606711808	8589934592	8053063680	3630548	oracle-envelope/traces/vm2-r1-s303.trace	--mask-w 21	fig3,fig5,tab3
+oracle-envelope/cells/vm3-s32m-dct-r1-s101	main	256	8606711808	8589934592	8053063680	3695460	oracle-envelope/traces/vm3-r1-s101.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig3,fig5,tab3
+oracle-envelope/cells/vm3-s32m-dct-r1-s202	main	256	8606711808	8589934592	8053063680	3695460	oracle-envelope/traces/vm3-r1-s202.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig3,fig5,tab3
+oracle-envelope/cells/vm3-s32m-dct-r1-s303	main	256	8606711808	8589934592	8053063680	3695460	oracle-envelope/traces/vm3-r1-s303.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig3,fig5,tab3
+oracle-envelope/cells/vm3-s32m-fk-r1-s101	main	256	8606711808	8589934592	8053063680	3695460	oracle-envelope/traces/vm3-r1-s101-fk.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig3,fig5,tab3
+oracle-envelope/cells/vm3-s32m-fk-r1-s202	main	256	8606711808	8589934592	8053063680	3695460	oracle-envelope/traces/vm3-r1-s202-fk.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig3,fig5,tab3
+oracle-envelope/cells/vm3-s32m-fk-r1-s303	main	256	8606711808	8589934592	8053063680	3695460	oracle-envelope/traces/vm3-r1-s303-fk.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig3,fig5,tab3
+oracle-envelope/cells/vm3-s32m-van-r1-s101	main	256	8606711808	8589934592	8053063680	3695460	oracle-envelope/traces/vm3-r1-s101.trace	--mask-w 21	fig3,fig5,tab3
+oracle-envelope/cells/vm3-s32m-van-r1-s202	main	256	8606711808	8589934592	8053063680	3695460	oracle-envelope/traces/vm3-r1-s202.trace	--mask-w 21	fig3,fig5,tab3
+oracle-envelope/cells/vm3-s32m-van-r1-s303	main	256	8606711808	8589934592	8053063680	3695460	oracle-envelope/traces/vm3-r1-s303.trace	--mask-w 21	fig3,fig5,tab3
+oracle/cells/d60f-s128m-orb	main	512	68853694464	68719476736	64424509440	186775044	oracle/traces/d60f-orb.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+oracle/cells/d60f-s32m-orb	main	2048	68853694464	68719476736	64424509440	186775044	oracle/traces/d60f-orb.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig3,fig5,fig7,tab3
+oracle/cells/ddisc-s32m-orb	main	2048	68853694464	68719476736	64424509440	188052289	oracle/traces/ddisc-orb.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig5
+oracle/cells/k2disc-s32m-pc40-orb	main	1280	43033559040	68719476736	64424509440	32839985	oracle/traces/k2disc-orb.trace	dctag_w=24 gc_affinity=0 pu_p_open=9 pu_p_active=9	fig5
+oracle/cells/kdct-s32m-orb	main	2048	68853694464	68719476736	64424509440	29574506	oracle/traces/kdct-orb.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig3,fig5,tab3
+oracle/cells/kdisc-s32m-orb	main	2048	68853694464	68719476736	64424509440	29592661	oracle/traces/kdisc-orb.trace	dctag_w=24 gc_affinity=0 pu_p_open=9 pu_p_active=9	fig5
+oracle/cells/mixf2-s32m-orb	main	2048	68853694464	68719476736	64424509440	158970735	oracle/traces/mixf2-orb.trace	dctag_w=24 pu_p_open=6 pu_p_active=6	fig3,fig5,tab3
+oracle/cells/synth1-s32m-orb	main	2048	68853694464	68719476736	64424509440	29393609	oracle/traces/synth1-orb.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig3,fig5,tab3
+oracle/cells/vm2-s32m-orb	main	256	8606711808	8589934592	8053063680	3630548	oracle/traces/vm2-orb.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig3,fig5,tab3
+oracle/cells/vm3-s32m-orb	main	256	8606711808	8589934592	8053063680	3695460	oracle/traces/vm3-orb.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig3,fig5,tab3
+s128-peer-envelope/cells/d60f-s128m-fs-r1-s101	main	512	68853694464	68719476736	64424509440	186775044	s128-peer-envelope/traces/d60f-r1-s101-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig7
+s128-peer-envelope/cells/d60f-s128m-fs-r1-s202	main	512	68853694464	68719476736	64424509440	186775044	s128-peer-envelope/traces/d60f-r1-s202-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig7
+s128-peer-envelope/cells/d60f-s128m-fs-r1-s303	main	512	68853694464	68719476736	64424509440	186775044	s128-peer-envelope/traces/d60f-r1-s303-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig7
+s128-peer-envelope/cells/d60f-s128m-fs-shuf	main	512	68853694464	68719476736	64424509440	186775044	s128-peer-envelope/traces/d60f-shuf-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig7
+s128-peer-envelope/cells/d60f-s128m-sb-r1-s101	sepbit	512	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-r1-s101.trace	--mask-w 24 sepbit=1	fig7
+s128-peer-envelope/cells/d60f-s128m-sb-r1-s202	sepbit	512	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-r1-s202.trace	--mask-w 24 sepbit=1	fig7
+s128-peer-envelope/cells/d60f-s128m-sb-r1-s303	sepbit	512	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-r1-s303.trace	--mask-w 24 sepbit=1	fig7
+s128-peer-envelope/cells/d60f-s128m-sb-shuf	sepbit	512	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-shuf.trace	--mask-w 24 sepbit=1	fig7
+s32-peer-envelope/cells/d60f-s32m-fs-r1-s101	main	2048	68853694464	68719476736	64424509440	186775044	s128-peer-envelope/traces/d60f-r1-s101-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,fig7,tab3
+s32-peer-envelope/cells/d60f-s32m-fs-r1-s202	main	2048	68853694464	68719476736	64424509440	186775044	s128-peer-envelope/traces/d60f-r1-s202-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,fig7,tab3
+s32-peer-envelope/cells/d60f-s32m-fs-r1-s303	main	2048	68853694464	68719476736	64424509440	186775044	s128-peer-envelope/traces/d60f-r1-s303-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,fig7,tab3
+s32-peer-envelope/cells/d60f-s32m-fs-shuf	main	2048	68853694464	68719476736	64424509440	186775044	s128-peer-envelope/traces/d60f-shuf-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,fig7,tab3
+s32-peer-envelope/cells/d60f-s32m-sb-r1-s101	sepbit	2048	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-r1-s101.trace	--mask-w 24 sepbit=1	fig3,fig5,fig7,tab3
+s32-peer-envelope/cells/d60f-s32m-sb-r1-s202	sepbit	2048	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-r1-s202.trace	--mask-w 24 sepbit=1	fig3,fig5,fig7,tab3
+s32-peer-envelope/cells/d60f-s32m-sb-r1-s303	sepbit	2048	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-r1-s303.trace	--mask-w 24 sepbit=1	fig3,fig5,fig7,tab3
+s32-peer-envelope/cells/d60f-s32m-sb-shuf	sepbit	2048	68853694464	68719476736	64424509440	186775044	oracle-envelope/traces/d60f-shuf.trace	--mask-w 24 sepbit=1	fig3,fig5,fig7,tab3
+shuf4242/cells/d60f-s32m-dct-shuf4242	main	2048	68853694464	68719476736	64424509440	186775044	shuf4242/traces/d60f-shuf4242.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig3,fig5,tab3
+shuf4242/cells/d60f-s32m-fk-shuf4242	main	2048	68853694464	68719476736	64424509440	186775044	shuf4242/traces/d60f-shuf4242-fk.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig3,fig5,tab3
+shuf4242/cells/d60f-s32m-van-shuf4242	main	2048	68853694464	68719476736	64424509440	186775044	shuf4242/traces/d60f-shuf4242.trace	--mask-w 24	fig3,fig5,tab3
+shuf4242/cells/kdct-ad-fs-shuf4242	main	2048	68853694464	68719476736	64424509440	29574506	shuf4242/traces/kdct-shuf4242-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,tab3
+shuf4242/cells/kdct-ad-po9-shuf4242	main	2048	68853694464	68719476736	64424509440	29574506	shuf4242/traces/kdct-shuf4242.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig3,fig5,tab3
+shuf4242/cells/kdct-ad-sb-shuf4242	sepbit	2048	68853694464	68719476736	64424509440	29574506	shuf4242/traces/kdct-shuf4242.trace	--mask-w 24 sepbit=1	fig3,fig5,tab3
+shuf4242/cells/kdct-ad-van-shuf4242	main	2048	68853694464	68719476736	64424509440	29574506	shuf4242/traces/kdct-shuf4242.trace	--mask-w 24	fig3,fig5,tab3
+shuf4242/cells/mixf2-s32m-fk-shuf4242	main	2048	68853694464	68719476736	64424509440	158970735	shuf4242/traces/mixf2-shuf4242-fk.trace	dctag_w=24 pu_p_open=6 pu_p_active=6	fig3,fig5,tab3
+shuf4242/cells/mixf2-s32m-van-shuf4242	main	2048	68853694464	68719476736	64424509440	158970735	shuf4242/traces/mixf2-shuf4242.trace	--mask-w 24	fig3,fig5,tab3
+shuf4242/cells/synth1-s32m-fk-shuf4242	main	2048	68853694464	68719476736	64424509440	29393609	shuf4242/traces/synth1-shuf4242-fk.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig3,fig5,tab3
+shuf4242/cells/synth1-s32m-van-shuf4242	main	2048	68853694464	68719476736	64424509440	29393609	shuf4242/traces/synth1-shuf4242.trace	--mask-w 24	fig3,fig5,tab3
+shuf4242/cells/vm2-s32m-fk-shuf4242	main	256	8606711808	8589934592	8053063680	3630548	shuf4242/traces/vm2-shuf4242-fk.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig3,fig5,tab3
+shuf4242/cells/vm2-s32m-van-shuf4242	main	256	8606711808	8589934592	8053063680	3630548	shuf4242/traces/vm2-shuf4242.trace	--mask-w 21	fig3,fig5,tab3
+shuf4242/cells/vm3-s32m-fk-shuf4242	main	256	8606711808	8589934592	8053063680	3695460	shuf4242/traces/vm3-shuf4242-fk.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig3,fig5,tab3
+shuf4242/cells/vm3-s32m-van-shuf4242	main	256	8606711808	8589934592	8053063680	3695460	shuf4242/traces/vm3-shuf4242.trace	--mask-w 21	fig3,fig5,tab3
+supplementary/a-mixf2-peer/cells/d60f-s32m-fs-shuf4242	main	2048	68853694464	68719476736	64424509440	186775044	supplementary/a-mixf2-peer/traces/d60f-shuf4242-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,tab3
+supplementary/a-mixf2-peer/cells/d60f-s32m-sb-shuf4242	sepbit	2048	68853694464	68719476736	64424509440	186775044	shuf4242/traces/d60f-shuf4242.trace	--mask-w 24 sepbit=1	fig3,fig5,tab3
+supplementary/a-mixf2-peer/cells/mixf2-s32m-dct-shuf4242	main	2048	68853694464	68719476736	64424509440	158970735	shuf4242/traces/mixf2-shuf4242.trace	dctag_w=24 pu_p_open=6 pu_p_active=6	fig3,fig5,tab3
+supplementary/a-mixf2-peer/cells/mixf2-s32m-fs-r1-s101	main	2048	68853694464	68719476736	64424509440	158970735	supplementary/a-mixf2-peer/traces/mixf2-r1-s101-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,tab3
+supplementary/a-mixf2-peer/cells/mixf2-s32m-fs-r1-s202	main	2048	68853694464	68719476736	64424509440	158970735	supplementary/a-mixf2-peer/traces/mixf2-r1-s202-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,tab3
+supplementary/a-mixf2-peer/cells/mixf2-s32m-fs-r1-s303	main	2048	68853694464	68719476736	64424509440	158970735	supplementary/a-mixf2-peer/traces/mixf2-r1-s303-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,tab3
+supplementary/a-mixf2-peer/cells/mixf2-s32m-fs-shuf	main	2048	68853694464	68719476736	64424509440	158970735	supplementary/a-mixf2-peer/traces/mixf2-shuf-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,tab3
+supplementary/a-mixf2-peer/cells/mixf2-s32m-fs-shuf4242	main	2048	68853694464	68719476736	64424509440	158970735	supplementary/a-mixf2-peer/traces/mixf2-shuf4242-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig3,fig5,tab3
+supplementary/a-mixf2-peer/cells/mixf2-s32m-sb-r1-s101	sepbit	2048	68853694464	68719476736	64424509440	158970735	oracle-envelope/traces/mixf2-r1-s101.trace	--mask-w 24 sepbit=1	fig3,fig5,tab3
+supplementary/a-mixf2-peer/cells/mixf2-s32m-sb-r1-s202	sepbit	2048	68853694464	68719476736	64424509440	158970735	oracle-envelope/traces/mixf2-r1-s202.trace	--mask-w 24 sepbit=1	fig3,fig5,tab3
+supplementary/a-mixf2-peer/cells/mixf2-s32m-sb-r1-s303	sepbit	2048	68853694464	68719476736	64424509440	158970735	oracle-envelope/traces/mixf2-r1-s303.trace	--mask-w 24 sepbit=1	fig3,fig5,tab3
+supplementary/a-mixf2-peer/cells/mixf2-s32m-sb-shuf	sepbit	2048	68853694464	68719476736	64424509440	158970735	oracle-envelope/traces/mixf2-shuf.trace	--mask-w 24 sepbit=1	fig3,fig5,tab3
+supplementary/a-mixf2-peer/cells/mixf2-s32m-sb-shuf4242	sepbit	2048	68853694464	68719476736	64424509440	158970735	shuf4242/traces/mixf2-shuf4242.trace	--mask-w 24 sepbit=1	fig3,fig5,tab3
+supplementary/b-mixdisc/cells/mixdisc-dct-s32m-po6	main	2048	68853694464	68719476736	64424509440	159654012	supplementary/b-mixdisc/traces/mixdisc.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig5
+supplementary/b-mixdisc/cells/mixdisc-dct-s32m-po6-r1-s101	main	2048	68853694464	68719476736	64424509440	159654012	supplementary/b-mixdisc/traces/mixdisc-r1-s101.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig5
+supplementary/b-mixdisc/cells/mixdisc-dct-s32m-po6-r1-s202	main	2048	68853694464	68719476736	64424509440	159654012	supplementary/b-mixdisc/traces/mixdisc-r1-s202.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig5
+supplementary/b-mixdisc/cells/mixdisc-dct-s32m-po6-r1-s303	main	2048	68853694464	68719476736	64424509440	159654012	supplementary/b-mixdisc/traces/mixdisc-r1-s303.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig5
+supplementary/b-mixdisc/cells/mixdisc-fk-s32m-po6	main	2048	68853694464	68719476736	64424509440	159654012	supplementary/b-mixdisc/traces/mixdisc-fk.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig5
+supplementary/b-mixdisc/cells/mixdisc-fk-s32m-po6-r1-s101	main	2048	68853694464	68719476736	64424509440	159654012	supplementary/b-mixdisc/traces/mixdisc-r1-s101-fk.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig5
+supplementary/b-mixdisc/cells/mixdisc-fk-s32m-po6-r1-s202	main	2048	68853694464	68719476736	64424509440	159654012	supplementary/b-mixdisc/traces/mixdisc-r1-s202-fk.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig5
+supplementary/b-mixdisc/cells/mixdisc-fk-s32m-po6-r1-s303	main	2048	68853694464	68719476736	64424509440	159654012	supplementary/b-mixdisc/traces/mixdisc-r1-s303-fk.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig5
+supplementary/b-mixdisc/cells/mixdisc-fs-s32m	main	2048	68853694464	68719476736	64424509440	159654012	supplementary/b-mixdisc/traces/mixdisc-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig5
+supplementary/b-mixdisc/cells/mixdisc-sb-s32m	sepbit	2048	68853694464	68719476736	64424509440	159654012	supplementary/b-mixdisc/traces/mixdisc.trace	--mask-w 24 sepbit=1	fig5
+supplementary/b-mixdisc/cells/mixdisc-van-s32m	main	2048	68853694464	68719476736	64424509440	159654012	supplementary/b-mixdisc/traces/mixdisc.trace	--mask-w 24	fig5
+supplementary/b-mixdisc/cells/mixdisc-van-s32m-r1-s101	main	2048	68853694464	68719476736	64424509440	159654012	supplementary/b-mixdisc/traces/mixdisc-r1-s101.trace	--mask-w 24	fig5
+supplementary/b-mixdisc/cells/mixdisc-van-s32m-r1-s202	main	2048	68853694464	68719476736	64424509440	159654012	supplementary/b-mixdisc/traces/mixdisc-r1-s202.trace	--mask-w 24	fig5
+supplementary/b-mixdisc/cells/mixdisc-van-s32m-r1-s303	main	2048	68853694464	68719476736	64424509440	159654012	supplementary/b-mixdisc/traces/mixdisc-r1-s303.trace	--mask-w 24	fig5
+supplementary/c-vmdisc/cells/vm2d-dct-s32m-po4	main	256	8606711808	8589934592	8053063680	3680599	supplementary/c-vmdisc/traces/vm2d.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig5
+supplementary/c-vmdisc/cells/vm2d-dct-s32m-po4-r1-s101	main	256	8606711808	8589934592	8053063680	3680599	supplementary/c-vmdisc/traces/vm2d-r1-s101.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig5
+supplementary/c-vmdisc/cells/vm2d-dct-s32m-po4-r1-s202	main	256	8606711808	8589934592	8053063680	3680599	supplementary/c-vmdisc/traces/vm2d-r1-s202.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig5
+supplementary/c-vmdisc/cells/vm2d-dct-s32m-po4-r1-s303	main	256	8606711808	8589934592	8053063680	3680599	supplementary/c-vmdisc/traces/vm2d-r1-s303.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig5
+supplementary/c-vmdisc/cells/vm2d-fk-s32m-po4	main	256	8606711808	8589934592	8053063680	3680599	supplementary/c-vmdisc/traces/vm2d-fk.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig5
+supplementary/c-vmdisc/cells/vm2d-fk-s32m-po4-r1-s101	main	256	8606711808	8589934592	8053063680	3680599	supplementary/c-vmdisc/traces/vm2d-r1-s101-fk.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig5
+supplementary/c-vmdisc/cells/vm2d-fk-s32m-po4-r1-s202	main	256	8606711808	8589934592	8053063680	3680599	supplementary/c-vmdisc/traces/vm2d-r1-s202-fk.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig5
+supplementary/c-vmdisc/cells/vm2d-fk-s32m-po4-r1-s303	main	256	8606711808	8589934592	8053063680	3680599	supplementary/c-vmdisc/traces/vm2d-r1-s303-fk.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig5
+supplementary/c-vmdisc/cells/vm2d-fs-s32m	main	256	8606711808	8589934592	8053063680	3680599	supplementary/c-vmdisc/traces/vm2d-fs.trace	dctag_w=21 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig5
+supplementary/c-vmdisc/cells/vm2d-sb-s32m	sepbit	256	8606711808	8589934592	8053063680	3680599	supplementary/c-vmdisc/traces/vm2d.trace	--mask-w 21 sepbit=1	fig5
+supplementary/c-vmdisc/cells/vm2d-van-s32m	main	256	8606711808	8589934592	8053063680	3680599	supplementary/c-vmdisc/traces/vm2d.trace	--mask-w 21	fig5
+supplementary/c-vmdisc/cells/vm2d-van-s32m-r1-s101	main	256	8606711808	8589934592	8053063680	3680599	supplementary/c-vmdisc/traces/vm2d-r1-s101.trace	--mask-w 21	fig5
+supplementary/c-vmdisc/cells/vm2d-van-s32m-r1-s202	main	256	8606711808	8589934592	8053063680	3680599	supplementary/c-vmdisc/traces/vm2d-r1-s202.trace	--mask-w 21	fig5
+supplementary/c-vmdisc/cells/vm2d-van-s32m-r1-s303	main	256	8606711808	8589934592	8053063680	3680599	supplementary/c-vmdisc/traces/vm2d-r1-s303.trace	--mask-w 21	fig5
+supplementary/c-vmdisc/cells/vm3d-dct-s32m-po4	main	256	8606711808	8589934592	8053063680	3652871	supplementary/c-vmdisc/traces/vm3d.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig5
+supplementary/c-vmdisc/cells/vm3d-dct-s32m-po4-r1-s101	main	256	8606711808	8589934592	8053063680	3652871	supplementary/c-vmdisc/traces/vm3d-r1-s101.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig5
+supplementary/c-vmdisc/cells/vm3d-dct-s32m-po4-r1-s202	main	256	8606711808	8589934592	8053063680	3652871	supplementary/c-vmdisc/traces/vm3d-r1-s202.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig5
+supplementary/c-vmdisc/cells/vm3d-dct-s32m-po4-r1-s303	main	256	8606711808	8589934592	8053063680	3652871	supplementary/c-vmdisc/traces/vm3d-r1-s303.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig5
+supplementary/c-vmdisc/cells/vm3d-fk-s32m-po4	main	256	8606711808	8589934592	8053063680	3652871	supplementary/c-vmdisc/traces/vm3d-fk.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig5
+supplementary/c-vmdisc/cells/vm3d-fk-s32m-po4-r1-s101	main	256	8606711808	8589934592	8053063680	3652871	supplementary/c-vmdisc/traces/vm3d-r1-s101-fk.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig5
+supplementary/c-vmdisc/cells/vm3d-fk-s32m-po4-r1-s202	main	256	8606711808	8589934592	8053063680	3652871	supplementary/c-vmdisc/traces/vm3d-r1-s202-fk.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig5
+supplementary/c-vmdisc/cells/vm3d-fk-s32m-po4-r1-s303	main	256	8606711808	8589934592	8053063680	3652871	supplementary/c-vmdisc/traces/vm3d-r1-s303-fk.trace	dctag_w=21 gc_affinity=0 pu_p_open=4 pu_p_active=4	fig5
+supplementary/c-vmdisc/cells/vm3d-fs-s32m	main	256	8606711808	8589934592	8053063680	3652871	supplementary/c-vmdisc/traces/vm3d-fs.trace	dctag_w=21 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig5
+supplementary/c-vmdisc/cells/vm3d-sb-s32m	sepbit	256	8606711808	8589934592	8053063680	3652871	supplementary/c-vmdisc/traces/vm3d.trace	--mask-w 21 sepbit=1	fig5
+supplementary/c-vmdisc/cells/vm3d-van-s32m	main	256	8606711808	8589934592	8053063680	3652871	supplementary/c-vmdisc/traces/vm3d.trace	--mask-w 21	fig5
+supplementary/c-vmdisc/cells/vm3d-van-s32m-r1-s101	main	256	8606711808	8589934592	8053063680	3652871	supplementary/c-vmdisc/traces/vm3d-r1-s101.trace	--mask-w 21	fig5
+supplementary/c-vmdisc/cells/vm3d-van-s32m-r1-s202	main	256	8606711808	8589934592	8053063680	3652871	supplementary/c-vmdisc/traces/vm3d-r1-s202.trace	--mask-w 21	fig5
+supplementary/c-vmdisc/cells/vm3d-van-s32m-r1-s303	main	256	8606711808	8589934592	8053063680	3652871	supplementary/c-vmdisc/traces/vm3d-r1-s303.trace	--mask-w 21	fig5
+supplementary/d-rho/cells/d60f-tt1920-dct-po6	main	1920	64550338560	68719476736	64424509440	186775044	oracle/traces/src/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+supplementary/d-rho/cells/d60f-tt1920-van	main	1920	64550338560	68719476736	64424509440	186775044	oracle/traces/src/d60f.trace	--mask-w 24	fig7
+supplementary/d-rho/cells/d60f-tt1984-dct-po6	main	1984	66702016512	68719476736	64424509440	186775044	oracle/traces/src/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+supplementary/d-rho/cells/d60f-tt1984-fk	main	1984	66702016512	68719476736	64424509440	186775044	oracle/traces/d60f-orb.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+supplementary/d-rho/cells/d60f-tt1984-sb	sepbit	1984	66702016512	68719476736	64424509440	186775044	oracle/traces/src/d60f.trace	--mask-w 24 sepbit=1	fig7
+supplementary/d-rho/cells/d60f-tt1984-van	main	1984	66702016512	68719476736	64424509440	186775044	oracle/traces/src/d60f.trace	--mask-w 24	fig7
+supplementary/d-rho/cells/d60f-tt2048-dct-po6	main	2048	68853694464	68719476736	64424509440	186775044	oracle/traces/src/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+supplementary/d-rho/cells/d60f-tt2048-fk	main	2048	68853694464	68719476736	64424509440	186775044	oracle/traces/d60f-orb.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+supplementary/d-rho/cells/d60f-tt2048-sb	sepbit	2048	68853694464	68719476736	64424509440	186775044	oracle/traces/src/d60f.trace	--mask-w 24 sepbit=1	fig7
+supplementary/d-rho/cells/d60f-tt2048-van	main	2048	68853694464	68719476736	64424509440	186775044	oracle/traces/src/d60f.trace	--mask-w 24	fig7
+supplementary/d-rho/cells/d60f-tt2176-dct-po6	main	2176	73157050368	68719476736	64424509440	186775044	oracle/traces/src/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+supplementary/d-rho/cells/d60f-tt2176-fk	main	2176	73157050368	68719476736	64424509440	186775044	oracle/traces/d60f-orb.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+supplementary/d-rho/cells/d60f-tt2176-sb	sepbit	2176	73157050368	68719476736	64424509440	186775044	oracle/traces/src/d60f.trace	--mask-w 24 sepbit=1	fig7
+supplementary/d-rho/cells/d60f-tt2176-van	main	2176	73157050368	68719476736	64424509440	186775044	oracle/traces/src/d60f.trace	--mask-w 24	fig7
+supplementary/d-rho/cells/d60f-tt2304-dct-po6	main	2304	77460406272	68719476736	64424509440	186775044	oracle/traces/src/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+supplementary/d-rho/cells/d60f-tt2304-fk	main	2304	77460406272	68719476736	64424509440	186775044	oracle/traces/d60f-orb.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+supplementary/d-rho/cells/d60f-tt2304-sb	sepbit	2304	77460406272	68719476736	64424509440	186775044	oracle/traces/src/d60f.trace	--mask-w 24 sepbit=1	fig7
+supplementary/d-rho/cells/d60f-tt2304-van	main	2304	77460406272	68719476736	64424509440	186775044	oracle/traces/src/d60f.trace	--mask-w 24	fig7
+supplementary/d-rho/cells/d60f-tt2560-dct-po6	main	2560	86067118080	68719476736	64424509440	186775044	oracle/traces/src/d60f.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+supplementary/d-rho/cells/d60f-tt2560-fk	main	2560	86067118080	68719476736	64424509440	186775044	oracle/traces/d60f-orb.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+supplementary/d-rho/cells/d60f-tt2560-sb	sepbit	2560	86067118080	68719476736	64424509440	186775044	oracle/traces/src/d60f.trace	--mask-w 24 sepbit=1	fig7
+supplementary/d-rho/cells/d60f-tt2560-van	main	2560	86067118080	68719476736	64424509440	186775044	oracle/traces/src/d60f.trace	--mask-w 24	fig7
+supplementary/d-rho/cells/ddisc-tt1856-dct-po6	main	1856	62398660608	68719476736	64424509440	188052289	oracle/traces/src/ddisc.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+supplementary/d-rho/cells/ddisc-tt1856-fk	main	1856	62398660608	68719476736	64424509440	188052289	oracle/traces/ddisc-orb.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+supplementary/d-rho/cells/ddisc-tt1856-sb	sepbit	1856	62398660608	68719476736	64424509440	188052289	oracle/traces/src/ddisc.trace	--mask-w 24 sepbit=1	fig7
+supplementary/d-rho/cells/ddisc-tt1856-van	main	1856	62398660608	68719476736	64424509440	188052289	oracle/traces/src/ddisc.trace	--mask-w 24	fig7
+supplementary/d-rho/cells/ddisc-tt1920-dct-po6	main	1920	64550338560	68719476736	64424509440	188052289	oracle/traces/src/ddisc.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+supplementary/d-rho/cells/ddisc-tt1920-fk	main	1920	64550338560	68719476736	64424509440	188052289	oracle/traces/ddisc-orb.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+supplementary/d-rho/cells/ddisc-tt1920-sb	sepbit	1920	64550338560	68719476736	64424509440	188052289	oracle/traces/src/ddisc.trace	--mask-w 24 sepbit=1	fig7
+supplementary/d-rho/cells/ddisc-tt1920-van	main	1920	64550338560	68719476736	64424509440	188052289	oracle/traces/src/ddisc.trace	--mask-w 24	fig7
+supplementary/d-rho/cells/ddisc-tt1984-dct-po6	main	1984	66702016512	68719476736	64424509440	188052289	oracle/traces/src/ddisc.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+supplementary/d-rho/cells/ddisc-tt1984-fk	main	1984	66702016512	68719476736	64424509440	188052289	oracle/traces/ddisc-orb.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+supplementary/d-rho/cells/ddisc-tt1984-sb	sepbit	1984	66702016512	68719476736	64424509440	188052289	oracle/traces/src/ddisc.trace	--mask-w 24 sepbit=1	fig7
+supplementary/d-rho/cells/ddisc-tt1984-van	main	1984	66702016512	68719476736	64424509440	188052289	oracle/traces/src/ddisc.trace	--mask-w 24	fig7
+supplementary/d-rho/cells/ddisc-tt2048-dct-po6	main	2048	68853694464	68719476736	64424509440	188052289	oracle/traces/src/ddisc.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+supplementary/d-rho/cells/ddisc-tt2048-fk	main	2048	68853694464	68719476736	64424509440	188052289	oracle/traces/ddisc-orb.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+supplementary/d-rho/cells/ddisc-tt2048-sb	sepbit	2048	68853694464	68719476736	64424509440	188052289	oracle/traces/src/ddisc.trace	--mask-w 24 sepbit=1	fig7
+supplementary/d-rho/cells/ddisc-tt2048-van	main	2048	68853694464	68719476736	64424509440	188052289	oracle/traces/src/ddisc.trace	--mask-w 24	fig7
+supplementary/d-rho/cells/ddisc-tt2176-dct-po6	main	2176	73157050368	68719476736	64424509440	188052289	oracle/traces/src/ddisc.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+supplementary/d-rho/cells/ddisc-tt2176-fk	main	2176	73157050368	68719476736	64424509440	188052289	oracle/traces/ddisc-orb.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+supplementary/d-rho/cells/ddisc-tt2176-sb	sepbit	2176	73157050368	68719476736	64424509440	188052289	oracle/traces/src/ddisc.trace	--mask-w 24 sepbit=1	fig7
+supplementary/d-rho/cells/ddisc-tt2176-van	main	2176	73157050368	68719476736	64424509440	188052289	oracle/traces/src/ddisc.trace	--mask-w 24	fig7
+supplementary/d-rho/cells/ddisc-tt2304-dct-po6	main	2304	77460406272	68719476736	64424509440	188052289	oracle/traces/src/ddisc.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+supplementary/d-rho/cells/ddisc-tt2304-fk	main	2304	77460406272	68719476736	64424509440	188052289	oracle/traces/ddisc-orb.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+supplementary/d-rho/cells/ddisc-tt2304-sb	sepbit	2304	77460406272	68719476736	64424509440	188052289	oracle/traces/src/ddisc.trace	--mask-w 24 sepbit=1	fig7
+supplementary/d-rho/cells/ddisc-tt2304-van	main	2304	77460406272	68719476736	64424509440	188052289	oracle/traces/src/ddisc.trace	--mask-w 24	fig7
+supplementary/d-rho/cells/ddisc-tt2560-dct-po6	main	2560	86067118080	68719476736	64424509440	188052289	oracle/traces/src/ddisc.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+supplementary/d-rho/cells/ddisc-tt2560-fk	main	2560	86067118080	68719476736	64424509440	188052289	oracle/traces/ddisc-orb.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+supplementary/d-rho/cells/ddisc-tt2560-sb	sepbit	2560	86067118080	68719476736	64424509440	188052289	oracle/traces/src/ddisc.trace	--mask-w 24 sepbit=1	fig7
+supplementary/d-rho/cells/ddisc-tt2560-van	main	2560	86067118080	68719476736	64424509440	188052289	oracle/traces/src/ddisc.trace	--mask-w 24	fig7
+supplementary/e-saxis/cells/d60f-s256m-fk	main	256	68853694464	68719476736	64424509440	186775044	oracle/traces/d60f-orb.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+supplementary/e-saxis/cells/d60f-s256m-fs	main	256	68853694464	68719476736	64424509440	186775044	s128-peer-envelope/traces/d60f-hook-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig7
+supplementary/e-saxis/cells/d60f-s256m-sb	sepbit	256	68853694464	68719476736	64424509440	186775044	oracle/traces/src/d60f.trace	--mask-w 24 sepbit=1	fig7
+supplementary/e-saxis/cells/d60f-s512m-fk	main	128	68853694464	68719476736	64424509440	186775044	oracle/traces/d60f-orb.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+supplementary/e-saxis/cells/d60f-s512m-fs	main	128	68853694464	68719476736	64424509440	186775044	s128-peer-envelope/traces/d60f-hook-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig7
+supplementary/e-saxis/cells/d60f-s512m-sb	sepbit	128	68853694464	68719476736	64424509440	186775044	oracle/traces/src/d60f.trace	--mask-w 24 sepbit=1	fig7
+supplementary/e-saxis/cells/d60f-s64m-fk	main	1024	68853694464	68719476736	64424509440	186775044	oracle/traces/d60f-orb.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig7
+supplementary/e-saxis/cells/d60f-s64m-fs	main	1024	68853694464	68719476736	64424509440	186775044	s128-peer-envelope/traces/d60f-hook-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig7
+supplementary/e-saxis/cells/d60f-s64m-sb	sepbit	1024	68853694464	68719476736	64424509440	186775044	oracle/traces/src/d60f.trace	--mask-w 24 sepbit=1	fig7
+synth-po2/cells/po2-hook	main	2048	68853694464	68719476736	64424509440	29393609	synth-singlefile-capture/synth1.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2	fig3,fig5,tab3
+synth-po2/cells/po2-r1-s101	main	2048	68853694464	68719476736	64424509440	29393609	synth-replay/envelope/traces/r1-s101.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2	fig3,fig5,tab3
+synth-po2/cells/po2-r1-s202	main	2048	68853694464	68719476736	64424509440	29393609	synth-replay/envelope/traces/r1-s202.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2	fig3,fig5,tab3
+synth-po2/cells/po2-r1-s303	main	2048	68853694464	68719476736	64424509440	29393609	synth-replay/envelope/traces/r1-s303.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2	fig3,fig5,tab3
+synth-po2/cells/po2-shuf	main	2048	68853694464	68719476736	64424509440	29393609	synth-replay/envelope/traces/shuf.trace	dctag_w=24 gc_affinity=0 pu_p_open=2 pu_p_active=2	fig3,fig5,tab3
+merge-ladder/cells-cf/d60f-s32m-mis-random-0.10-r1-s101	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s101-random-0.10.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mis-random-0.10-r1-s202	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s202-random-0.10.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mis-random-0.10-r1-s303	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s303-random-0.10.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mis-random-0.40-r1-s101	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s101-random-0.40.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mis-random-0.40-r1-s202	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s202-random-0.40.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mis-random-0.40-r1-s303	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s303-random-0.40.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mis-random-0.50-r1-s101	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s101-random-0.50.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mis-random-0.50-r1-s202	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s202-random-0.50.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mis-random-0.50-r1-s303	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s303-random-0.50.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mis-random-0.60-r1-s101	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s101-random-0.60.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mis-random-0.60-r1-s202	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s202-random-0.60.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mis-random-0.60-r1-s303	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s303-random-0.60.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mis-random-0.80-r1-s101	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s101-random-0.80.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mis-random-0.80-r1-s202	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s202-random-0.80.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mis-random-0.80-r1-s303	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s303-random-0.80.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mrg-a1-r1-s101	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s101-mrg-a1.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mrg-a1-r1-s202	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s202-mrg-a1.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mrg-a1-r1-s303	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s303-mrg-a1.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mrg-a2-r1-s101	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s101-mrg-a2.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mrg-a2-r1-s202	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s202-mrg-a2.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mrg-a2-r1-s303	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s303-mrg-a2.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mrg-a3-r1-s101	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s101-mrg-a3.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mrg-a3-r1-s202	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s202-mrg-a3.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mrg-a3-r1-s303	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s303-mrg-a3.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mrg-a4-r1-s101	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s101-mrg-a4.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mrg-a4-r1-s202	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s202-mrg-a4.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mrg-a4-r1-s303	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s303-mrg-a4.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mrg-b2-r1-s101	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s101-mrg-b2.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mrg-b2-r1-s202	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s202-mrg-b2.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mrg-b2-r1-s303	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s303-mrg-b2.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mrg-b3-r1-s101	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s101-mrg-b3.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mrg-b3-r1-s202	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s202-mrg-b3.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/d60f-s32m-mrg-b3-r1-s303	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces-cf/d60f-r1-s303-mrg-b3.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells-cf/kdct-s32m-mis-random-0.10-r1-s101	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s101-random-0.10.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mis-random-0.10-r1-s202	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s202-random-0.10.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mis-random-0.10-r1-s303	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s303-random-0.10.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mis-random-0.40-r1-s101	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s101-random-0.40.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mis-random-0.40-r1-s202	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s202-random-0.40.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mis-random-0.40-r1-s303	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s303-random-0.40.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mis-random-0.50-r1-s101	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s101-random-0.50.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mis-random-0.50-r1-s202	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s202-random-0.50.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mis-random-0.50-r1-s303	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s303-random-0.50.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mis-random-0.60-r1-s101	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s101-random-0.60.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mis-random-0.60-r1-s202	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s202-random-0.60.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mis-random-0.60-r1-s303	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s303-random-0.60.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mis-random-0.80-r1-s101	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s101-random-0.80.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mis-random-0.80-r1-s202	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s202-random-0.80.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mis-random-0.80-r1-s303	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s303-random-0.80.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mrg-k3-r1-s101	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s101-mrg-k3.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mrg-k3-r1-s202	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s202-mrg-k3.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mrg-k3-r1-s303	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s303-mrg-k3.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mrg-k4-r1-s101	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s101-mrg-k4.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mrg-k4-r1-s202	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s202-mrg-k4.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mrg-k4-r1-s303	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s303-mrg-k4.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mrg-k5-r1-s101	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s101-mrg-k5.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mrg-k5-r1-s202	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s202-mrg-k5.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mrg-k5-r1-s303	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s303-mrg-k5.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mrg-k6-r1-s101	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s101-mrg-k6.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mrg-k6-r1-s202	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s202-mrg-k6.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mrg-k6-r1-s303	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s303-mrg-k6.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mrg-k7-r1-s101	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s101-mrg-k7.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mrg-k7-r1-s202	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s202-mrg-k7.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mrg-k7-r1-s303	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s303-mrg-k7.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mrg-k8-r1-s101	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s101-mrg-k8.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mrg-k8-r1-s202	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s202-mrg-k8.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells-cf/kdct-s32m-mrg-k8-r1-s303	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces-cf/kdct-r1-s303-mrg-k8.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells/d60f-s32m-mis-random-0.10	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces/d60f-random-0.10-weighted.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells/d60f-s32m-mis-random-0.40	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces/d60f-random-0.40-weighted.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells/d60f-s32m-mis-random-0.50	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces/d60f-random-0.50-weighted.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells/d60f-s32m-mis-random-0.60	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces/d60f-random-0.60-weighted.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells/d60f-s32m-mis-random-0.80	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces/d60f-random-0.80-weighted.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells/d60f-s32m-mrg-a1	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces/d60f-mrg-a1.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells/d60f-s32m-mrg-a2	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces/d60f-mrg-a2.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells/d60f-s32m-mrg-a3	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces/d60f-mrg-a3.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells/d60f-s32m-mrg-a4	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces/d60f-mrg-a4.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells/d60f-s32m-mrg-b2	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces/d60f-mrg-b2.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells/d60f-s32m-mrg-b3	main	2048	68853694464	68719476736	64424509440	186775044	merge-ladder/traces/d60f-mrg-b3.trace	dctag_w=24 gc_affinity=0 pu_p_open=6 pu_p_active=6	fig8
+merge-ladder/cells/kdct-s32m-mis-random-0.10	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces/kdct-random-0.10-weighted.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells/kdct-s32m-mis-random-0.40	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces/kdct-random-0.40-weighted.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells/kdct-s32m-mis-random-0.50	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces/kdct-random-0.50-weighted.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells/kdct-s32m-mis-random-0.60	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces/kdct-random-0.60-weighted.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells/kdct-s32m-mis-random-0.80	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces/kdct-random-0.80-weighted.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells/kdct-s32m-mrg-k3	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces/kdct-mrg-k3.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells/kdct-s32m-mrg-k4	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces/kdct-mrg-k4.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells/kdct-s32m-mrg-k5	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces/kdct-mrg-k5.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells/kdct-s32m-mrg-k6	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces/kdct-mrg-k6.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells/kdct-s32m-mrg-k7	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces/kdct-mrg-k7.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+merge-ladder/cells/kdct-s32m-mrg-k8	main	2048	68853694464	68719476736	64424509440	29574506	merge-ladder/traces/kdct-mrg-k8.trace	dctag_w=24 pu_p_open=9 pu_p_active=9	fig8
+fig4-live-replay/cells/mtd-dct	main	2048	68853694464	68719476736	64424509440	93773806	multitenant-s32/mtd.trace.direct	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8	fig4
+fig4-live-replay/cells/mtd-fs	main	2048	68853694464	68719476736	64424509440	93773806	fig4-live-replay/traces/mtd-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig4
+fig4-live-replay/cells/mtd-r2-dct	main	2048	68853694464	68719476736	64424509440	92693038	multitenant-s32/mtd-r2.trace.direct	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8	fig4
+fig4-live-replay/cells/mtd-r2-fs	main	2048	68853694464	68719476736	64424509440	92693038	fig4-live-replay/traces/mtd-r2-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig4
+fig4-live-replay/cells/mtd-r2-sb	sepbit	2048	68853694464	68719476736	64424509440	92693038	multitenant-s32/mtd-r2.trace.direct	--mask-w 24 sepbit=1	fig4
+fig4-live-replay/cells/mtd-r2-van	main	2048	68853694464	68719476736	64424509440	92693038	multitenant-s32/mtd-r2.trace.direct	--mask-w 24	fig4
+fig4-live-replay/cells/mtd-r3-dct	main	2048	68853694464	68719476736	64424509440	92811536	multitenant-s32/mtd-r3.trace.direct	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8	fig4
+fig4-live-replay/cells/mtd-r3-fs	main	2048	68853694464	68719476736	64424509440	92811536	fig4-live-replay/traces/mtd-r3-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig4
+fig4-live-replay/cells/mtd-r3-sb	sepbit	2048	68853694464	68719476736	64424509440	92811536	multitenant-s32/mtd-r3.trace.direct	--mask-w 24 sepbit=1	fig4
+fig4-live-replay/cells/mtd-r3-van	main	2048	68853694464	68719476736	64424509440	92811536	multitenant-s32/mtd-r3.trace.direct	--mask-w 24	fig4
+fig4-live-replay/cells/mtd-sb	sepbit	2048	68853694464	68719476736	64424509440	93773806	multitenant-s32/mtd.trace.direct	--mask-w 24 sepbit=1	fig4
+fig4-live-replay/cells/mtd-van	main	2048	68853694464	68719476736	64424509440	93773806	multitenant-s32/mtd.trace.direct	--mask-w 24	fig4
+fig4-live-replay/cells/mts-dct	main	2048	68853694464	68719476736	64424509440	92878339	multitenant-s32/mts.trace.direct	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8	fig4
+fig4-live-replay/cells/mts-fs	main	2048	68853694464	68719476736	64424509440	92878339	fig4-live-replay/traces/mts-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig4
+fig4-live-replay/cells/mts-r2-dct	main	2048	68853694464	68719476736	64424509440	93157426	multitenant-s32/mts-r2.trace.direct	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8	fig4
+fig4-live-replay/cells/mts-r2-fs	main	2048	68853694464	68719476736	64424509440	93157426	fig4-live-replay/traces/mts-r2-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig4
+fig4-live-replay/cells/mts-r2-sb	sepbit	2048	68853694464	68719476736	64424509440	93157426	multitenant-s32/mts-r2.trace.direct	--mask-w 24 sepbit=1	fig4
+fig4-live-replay/cells/mts-r2-van	main	2048	68853694464	68719476736	64424509440	93157426	multitenant-s32/mts-r2.trace.direct	--mask-w 24	fig4
+fig4-live-replay/cells/mts-r4-dct	main	2048	68853694464	68719476736	64424509440	93033022	multitenant-s32/mts-r4.trace.direct	dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8	fig4
+fig4-live-replay/cells/mts-r4-fs	main	2048	68853694464	68719476736	64424509440	93033022	fig4-live-replay/traces/mts-r4-fs.trace	dctag_w=24 gc_affinity=0 pu_p_open=3 pu_p_active=3	fig4
+fig4-live-replay/cells/mts-r4-sb	sepbit	2048	68853694464	68719476736	64424509440	93033022	multitenant-s32/mts-r4.trace.direct	--mask-w 24 sepbit=1	fig4
+fig4-live-replay/cells/mts-r4-van	main	2048	68853694464	68719476736	64424509440	93033022	multitenant-s32/mts-r4.trace.direct	--mask-w 24	fig4
+fig4-live-replay/cells/mts-sb	sepbit	2048	68853694464	68719476736	64424509440	92878339	multitenant-s32/mts.trace.direct	--mask-w 24 sepbit=1	fig4
+fig4-live-replay/cells/mts-van	main	2048	68853694464	68719476736	64424509440	92878339	multitenant-s32/mts.trace.direct	--mask-w 24	fig4

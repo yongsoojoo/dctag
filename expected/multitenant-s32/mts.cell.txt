@@ -1,0 +1,21 @@
+=== arm=dctag dsm=nodiscard  PC=64G LC=60G fs=15728640b ag=4 W=24 ===
+-- realized mount options --
+/dev/nvme2n1 /mnt/dctag xfs rw,relatime,attr2,inode64,dctag,dctag_name,dctag_leaf,logbufs=8,logbsize=32k,noquota 0 0
+-- dsm contract: nodiscard --  dsm_trim_pgs at mount=0 (post-churn check in run.sh)
+-- realized log size --  logblocks=32768 (pinned 32768)
+-- realized AG geometry --  agcount=4 agsize=3932160 => W=24 (loaded 24)
+-- trace capture --
+enabled 1
+capacity 134217728
+dropped 0
+dctag_w 24
+-- realized line size --  pgs_per_line=8208 (expected 8208)
+-- module banner --
+[525363.300646] NVMeVirt: Total Capacity(GiB,MiB)=64,65664 chs=4 luns=4 lines=2048 blk-size(MiB,KiB)=8,8208 line-size(MiB,KiB)=32,32832
+[525363.765826] NVMeVirt: DCTAG: w=24 tag_bits=8 key_mask=0xffffff sec_mask=0x7ffffff cap=2^35 sectors | PUs=2048 p_open=8 p_active=8 gc_affinity=0 parts=1 res_cap=65664 | promote_pm=75 lambda_shift=2 evict_margin=2 epoch_pgs=8208
+-- device geometry --
+host_wr_pgs: 33429
+gc_execs: 0
+pgs_per_line: 8208
+lc_pages 15728640
+pool_pages 16777216

@@ -1,0 +1,26 @@
+# Modified for DCTAG (FAST '27 artifact), 2026, from NVMeVirt commit 61c90f7;
+# see README.md in this directory.
+CONFIG_NVMEVIRT_SSD := y
+
+obj-m   := nvmev.o
+nvmev-objs := main.o pci.o admin.o io.o dma.o capadv.o trace.o
+ccflags-y += -Wno-unused-variable -Wno-unused-function
+
+# Conventional-SSD profile.  Override on the make line, e.g.
+#   make SSD_PROFILE=SKHYNIX_P31_128G
+# (P31_128G keeps the P31 die geometry -- 8 MiB block = 171 oneshot units -- and
+# scales capacity down the two real product axes: 4 die instead of 16, and a
+# 256 Gb die instead of 512 Gb.  The default P31 profile shrinks the *block*
+# instead, which is not a product axis: at an 18 GiB backing it yields 3 oneshot
+# units per block and structurally disables the parked tier.)
+SSD_PROFILE ?= SKHYNIX_P31
+ccflags-$(CONFIG_NVMEVIRT_SSD) += -DBASE_SSD=$(SSD_PROFILE)
+# S(superblock)-axis override: line size = backing/tt_lines, and tt_lines =
+# BLKS_PER_PLN is compile-time, so the GC-unit size S rides the make line:
+#   make NVMEV_BLKS_PER_PLN=128     (e.g. 32 GiB backing -> S = 256 MiB)
+# srcversion does NOT hash ccflags, so runs must verify the
+# realized S via the module banner (PUs= / meta_glog), never via modinfo alone.
+ifneq ($(NVMEV_BLKS_PER_PLN),)
+ccflags-$(CONFIG_NVMEVIRT_SSD) += -DNVMEV_BLKS_PER_PLN=$(NVMEV_BLKS_PER_PLN)
+endif
+nvmev-$(CONFIG_NVMEVIRT_SSD) += ssd.o conv_ftl.o pqueue/pqueue.o channel_model.o

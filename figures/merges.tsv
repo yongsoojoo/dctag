@@ -1,0 +1,69 @@
+# Block-layer merge counters and tag-boundary counts.
+#
+# Section 4.8 quotes the TAG-BOUNDARY counts only (adjacent / adjacent_tagdiff),
+# those of the rocksdb-mix, kafka and varmail-blktrace rows, each one capture.
+# The merge counters (wr_merges) are not a source for any printed number; they
+# answer how many merges the tag costs.
+#
+# Counts   tools/ftlsim/tracestat.py --adjacent K <trace> on the trace named
+#          below (K per row under "Tag shift").
+#
+# varmail        n=5 per configuration (DCTAG, vanilla), run alternately,
+#                max_sectors_kb=1280 (the maximum this device stack allows).
+# varmail-ctl256 n=1 per configuration at max_sectors_kb=256, a comparison run with
+#                the settings of the attrib.sh runs.  1280 is the kernel default and the
+#                value every layer reports.
+# rocksdb-mix    the paper's configuration, mixgraph-full-v2/mixf2.trace (listed in
+#                region.tsv as mixf2).  Trace-derived
+#                columns only: no /proc/diskstats snapshot was taken in that run, so
+#                wr_ios, wr_merges and wr_sectors are "-".  No vanilla row exists
+#                because the paper's configuration has no vanilla capture -- its W_van
+#                comes from replaying this trace under a vanilla policy, not from
+#                a separate run -- and a vanilla run's adjacent_tagdiff is 0 by
+#                construction, so the row would carry no information.
+# kafka          merge-count/kafka-mdct.trace, a device-side capture from a
+#                separate run with the settings of
+#                kafka-room-scout/capture-dctag/kdct.trace.  Trace-derived
+#                columns only, no vanilla row (as for rocksdb-mix).  Its device
+#                dump, merge-count/kafka-mdct.post.ftl, agrees with the trace:
+#                host_wr_pgs 38332712 and the same tag_hist.
+# varmail-blktrace  merge-count/varmail-blktrace.trace, the varmail run
+#                with DCTAG enabled in kernel/xfs-dctag/attrib.sh: blktrace issue (D)
+#                events on its top-level loop device, converted by tools/ftlsim/blktrace2rec.py.
+#                Trace-derived columns only, no vanilla row; there is no device
+#                counter on this device stack.
+#
+# Runs     varmail: merge-battery/{batt,ctl}.<arm>.<rep>/ (output directories of the live runs, not included)
+# Tag shift  K+3 on the 512 B sector index: varmail and varmail-blktrace
+#          K=21 -> 24, mixf2 and kafka K=24 -> 27.
+# Stack    varmail: img -> loop -> dm-linear 256-alias -> loop --direct-io=on,
+#          fs 2097152 blocks, agcount 4, log size fixed with -l size=16384b (actual 16384).
+# DSM      nodiscard given explicitly in both configurations; verified by 0 discard
+#          requests issued in every measurement window (no FTL on this device stack,
+#          so dsm_ranges is unavailable).
+# Queue    scheduler none (loop sets BLK_MQ_F_NO_SCHED_BY_DEFAULT), nomerges 0,
+#          nr_hw_queues 1, nr_requests 128, dio 1; recorded at every layer per rep.
+# Duration varmail runs for a FIXED 60 s (filebench), so the number of operations
+#          is a result, not a setting; that is why the rate is normalized.
+# writes   = issue (D) writes with non-zero length, i.e. merge candidates (the
+#          write commands the device received, for rocksdb-mix and kafka).
+#          wr_ios is larger by the zero-length preflush writes that XFS's fsync
+#          emits (1.433 +- 0.003 x here); those are never merge candidates.
+# Checks   wr_merges == blktrace M+F in all 12 runs; blktrace dropped 0 in all.
+# Columns: workload rep arm max_sectors_kb wr_ios wr_merges writes adjacent adjacent_tagdiff wr_sectors
+workload	rep	arm	max_sectors_kb	wr_ios	wr_merges	writes	adjacent	adjacent_tagdiff	wr_sectors
+varmail	1	armed	1280	682477	24	477518	29422	7	11092067
+varmail	1	vanilla	1280	638599	38	446581	27521	0	10382958
+varmail	2	vanilla	1280	797385	21	558110	34162	0	13018219
+varmail	2	armed	1280	372012	15	259622	16147	3	6003098
+varmail	3	armed	1280	296262	18	206356	13342	5	4748939
+varmail	3	vanilla	1280	438407	29	306171	19136	0	7104743
+varmail	4	vanilla	1280	485905	30	339936	20618	0	7916102
+varmail	4	armed	1280	324760	26	226231	14313	4	5205281
+varmail	5	armed	1280	487137	19	340377	21143	5	7886914
+varmail	5	vanilla	1280	501095	20	349966	21402	0	8102983
+varmail-ctl256	1	armed	256	333265	22	232090	14783	4	5339264
+varmail-ctl256	1	vanilla	256	279487	31	194552	12405	0	4468461
+rocksdb-mix	1	armed	-	-	-	3160490	2395881	14	-
+kafka	1	armed	-	-	-	681345	160650	49	-
+varmail-blktrace	1	armed	-	-	-	484080	31734	16	-

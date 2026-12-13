@@ -1,0 +1,15 @@
+enabled 1
+as_bytes 68719476736
+lc_bytes 64424509440
+pool_bytes 68719476736
+page_size 4096
+lc_pages 15728640
+pool_pages 16777216
+pool_pages_free 4555873
+used_pages 12221343
+used_pages_peak 12859713
+alloc_pages 93720810
+zero_fills 3
+dsm_ranges 6067
+dsm_pages_freed 81499467
+enospc_count 0

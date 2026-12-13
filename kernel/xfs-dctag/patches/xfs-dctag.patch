@@ -1,0 +1,1101 @@
+diff --git a/Makefile b/Makefile
+index 7afa51e..29ba17b 100644
+--- a/Makefile
++++ b/Makefile
+@@ -7,6 +7,10 @@
+ ccflags-y += -I $(src)		# needed for trace events
+ ccflags-y += -I $(src)/libxfs
+ 
++# DCTAG (out-of-tree build)
++CONFIG_XFS_DCTAG := y
++ccflags-$(CONFIG_XFS_DCTAG) += -DCONFIG_XFS_DCTAG
++
+ obj-$(CONFIG_XFS_FS)		+= xfs.o
+ 
+ # this one should be compiled first, as the tracing macros can easily blow up
+diff --git a/libxfs/xfs_alloc.c b/libxfs/xfs_alloc.c
+index 7839efe..01ccd32 100644
+--- a/libxfs/xfs_alloc.c
++++ b/libxfs/xfs_alloc.c
+@@ -3556,6 +3556,37 @@ xfs_alloc_vextent_prepare_ag(
+ 	return 0;
+ }
+ 
++#ifdef CONFIG_XFS_DCTAG
++/*
++ * Compose the death-cohort tag into a freshly built fsbno.
++ *
++ * Three rejections, all returning the identity:
++ *   - mask unarmed (every untagged mount)
++ *   - !USERDATA: a tagged address is above sb_dblocks, and
++ *     xfs_buf_map_verify() enforces daddr < EOFS, so anything read back
++ *     through the buffer cache must stay untagged.  Metadata keeps its own
++ *     channel (xfs_buf.b_dctag).
++ *   - wire 0xFF: the device's "never tagged" OOB fill value; the fold never
++ *     produces it, so a hit is a bug.
++ */
++static inline xfs_fsblock_t
++xfs_dctag_compose(
++	struct xfs_alloc_arg	*args,
++	uint8_t			tag)
++{
++	struct xfs_mount	*mp = args->mp;
++
++	if (!xfs_dctag_mask(mp) || !tag)
++		return 0;
++	if (!(args->datatype & XFS_ALLOC_USERDATA))
++		return 0;
++	if (WARN_ON_ONCE(tag == 0xFF))
++		return 0;
++
++	return (xfs_fsblock_t)tag << mp->m_dctag_w;
++}
++#endif /* CONFIG_XFS_DCTAG */
++
+ /*
+  * Post-process allocation results to account for the allocation if it succeed
+  * and set the allocated block number correctly for the caller.
+@@ -3607,6 +3638,22 @@ xfs_alloc_vextent_finish(
+ 	}
+ 
+ 	args->fsbno = xfs_agbno_to_fsb(args->pag, args->agbno);
++#ifdef CONFIG_XFS_DCTAG
++	/*
++	 * The composed-from value must be tag-free: XFS_AGB_TO_FSB is
++	 * untouched, so a hit here means agno or agbno arrived already
++	 * carrying high bits — a tag leaked back into the allocator instead
++	 * of being stripped by XFS_FSB_TO_AGNO.
++	 */
++	ASSERT(!(args->fsbno & xfs_dctag_mask(mp)));
++	/*
++	 * The single composition point.  It sits AFTER xfs_agbno_to_fsb() on
++	 * purpose: XFS_AGB_TO_FSB stays untouched, which is what keeps every
++	 * metadata fsbno bit-identical to vanilla — inode numbers and btree
++	 * pointers cannot absorb a tag.
++	 */
++	args->fsbno |= xfs_dctag_compose(args, args->dctag);
++#endif
+ 
+ 	ASSERT(args->len >= args->minlen);
+ 	ASSERT(args->len <= args->maxlen);
+diff --git a/libxfs/xfs_alloc.h b/libxfs/xfs_alloc.h
+index 50ef79a..21019d9 100644
+--- a/libxfs/xfs_alloc.h
++++ b/libxfs/xfs_alloc.h
+@@ -56,6 +56,20 @@ typedef struct xfs_alloc_arg {
+ 	bool		alloc_minlen_only; /* allocate exact minlen extent */
+ 	struct xfs_owner_info	oinfo;	/* owner of blocks being allocated */
+ 	enum xfs_ag_resv_type	resv;	/* block reservation to use */
++#ifdef CONFIG_XFS_DCTAG
++	/*
++	 * Death-cohort tag, an INPUT written by xfs_bmap_btalloc() before the
++	 * allocation runs and composed into the returned fsbno by
++	 * xfs_alloc_vextent_finish().  Never reset inside the allocator, and
++	 * it does not need to be: that finish() is the SINGLE composition
++	 * point, every other caller reaches it with a zeroed args (designated
++	 * initializer or memset), and the one args that is neither --
++	 * xfs_alloc_fix_freelist()'s targs -- calls
++	 * xfs_alloc_ag_vextent_size() directly and never reaches finish().
++	 * The !USERDATA gate then blocks composition on the metadata paths.
++	 */
++	uint8_t		dctag;
++#endif
+ } xfs_alloc_arg_t;
+ 
+ /*
+diff --git a/libxfs/xfs_attr_remote.c b/libxfs/xfs_attr_remote.c
+index 4c44ce1..d80c4d5 100644
+--- a/libxfs/xfs_attr_remote.c
++++ b/libxfs/xfs_attr_remote.c
+@@ -23,6 +23,7 @@
+ #include "xfs_trace.h"
+ #include "xfs_error.h"
+ #include "xfs_health.h"
++#include "xfs_dctag.h"
+ 
+ #define ATTR_RMTVALUE_MAPSIZE	1	/* # of map entries at once */
+ 
+@@ -532,6 +533,8 @@ xfs_attr_rmtval_set_value(
+ 		if (error)
+ 			return error;
+ 		bp->b_ops = &xfs_attr3_rmt_buf_ops;
++		/* DCTAG: remote attr values are single-file-owned metadata */
++		xfs_dctag_buf_stamp(bp, args->dp);
+ 
+ 		xfs_attr_rmtval_copyin(mp, bp, args->owner, &offset, &valuelen,
+ 				&src);
+diff --git a/libxfs/xfs_bmap.c b/libxfs/xfs_bmap.c
+index 0ef19f1..6dcad3d 100644
+--- a/libxfs/xfs_bmap.c
++++ b/libxfs/xfs_bmap.c
+@@ -41,6 +41,7 @@
+ #include "xfs_symlink_remote.h"
+ #include "xfs_inode_util.h"
+ #include "xfs_rtgroup.h"
++#include "xfs_dctag.h"
+ 
+ struct kmem_cache		*xfs_bmap_intent_cache;
+ 
+@@ -3794,6 +3795,18 @@ xfs_bmap_btalloc(
+ 	orig_offset = ap->offset;
+ 	orig_length = ap->length;
+ 
++#ifdef CONFIG_XFS_DCTAG
++	/*
++	 * Death-cohort tag, evaluated here because this is where the owning
++	 * inode is in scope and because the value must be frozen at
++	 * ALLOCATION: from here it rides in args->fsbno into the bmbt.  A
++	 * later append whose in-core sources have decayed (inode reclaimed)
++	 * therefore splits a file's extents across tags — a hint-quality
++	 * loss, never a wrong address.
++	 */
++	args.dctag = xfs_dctag_of(ap->ip);
++#endif
++
+ 	stripe_align = xfs_bmap_compute_alignments(ap, &args);
+ 
+ 	/* Trim the allocation back to the maximum an AG can fit. */
+diff --git a/libxfs/xfs_btree.c b/libxfs/xfs_btree.c
+index 299ce7f..5dfd82d 100644
+--- a/libxfs/xfs_btree.c
++++ b/libxfs/xfs_btree.c
+@@ -36,6 +36,7 @@
+ #include "xfs_quota.h"
+ #include "xfs_metafile.h"
+ #include "xfs_rtrefcount_btree.h"
++#include "xfs_dctag.h"
+ 
+ /*
+  * Btree magic numbers.
+@@ -1372,6 +1373,9 @@ xfs_btree_get_buf_block(
+ 	if (error)
+ 		return error;
+ 
++	/* DCTAG: inode-rooted btree blocks (bmbt) are single-file-owned */
++	if (cur->bc_ops->type == XFS_BTREE_TYPE_INODE)
++		xfs_dctag_buf_stamp(*bpp, cur->bc_ino.ip);
+ 	(*bpp)->b_ops = cur->bc_ops->buf_ops;
+ 	*block = XFS_BUF_TO_BLOCK(*bpp);
+ 	return 0;
+@@ -1407,6 +1411,9 @@ xfs_btree_read_buf_block(
+ 	if (error)
+ 		return error;
+ 
++	/* DCTAG: inode-rooted btree blocks (bmbt) are single-file-owned */
++	if (cur->bc_ops->type == XFS_BTREE_TYPE_INODE)
++		xfs_dctag_buf_stamp(*bpp, cur->bc_ino.ip);
+ 	xfs_btree_set_refs(cur, *bpp);
+ 	*block = XFS_BUF_TO_BLOCK(*bpp);
+ 	return 0;
+diff --git a/libxfs/xfs_da_btree.c b/libxfs/xfs_da_btree.c
+index 17d9e61..cafbc38 100644
+--- a/libxfs/xfs_da_btree.c
++++ b/libxfs/xfs_da_btree.c
+@@ -24,6 +24,7 @@
+ #include "xfs_log.h"
+ #include "xfs_errortag.h"
+ #include "xfs_health.h"
++#include "xfs_dctag.h"
+ 
+ /*
+  * xfs_da_btree.c
+@@ -2796,6 +2797,8 @@ xfs_da_get_buf(
+ 	if (error)
+ 		goto out_free;
+ 
++	/* DCTAG: dir/attr blocks are dp-owned metadata */
++	xfs_dctag_buf_stamp(bp, dp);
+ 	*bpp = bp;
+ 
+ out_free:
+@@ -2840,6 +2843,8 @@ xfs_da_read_buf(
+ 		xfs_buf_set_ref(bp, XFS_ATTR_BTREE_REF);
+ 	else
+ 		xfs_buf_set_ref(bp, XFS_DIR_BTREE_REF);
++	/* DCTAG: dir/attr blocks are dp-owned metadata */
++	xfs_dctag_buf_stamp(bp, dp);
+ 	*bpp = bp;
+ out_free:
+ 	if (mapp != &map)
+diff --git a/libxfs/xfs_format.h b/libxfs/xfs_format.h
+index b1007fb..4f20f07 100644
+--- a/libxfs/xfs_format.h
++++ b/libxfs/xfs_format.h
+@@ -460,10 +460,29 @@ xfs_is_quota_inode(struct xfs_sb *sbp, xfs_ino_t ino)
+ #define	XFS_SB_BLOCK(mp)	XFS_HDR_BLOCK(mp, XFS_SB_DADDR)
+ 
+ #define	XFS_HDR_BLOCK(mp,d)	((xfs_agblock_t)XFS_BB_TO_FSBT(mp,d))
+-#define	XFS_DADDR_TO_FSB(mp,d)	XFS_AGB_TO_FSB(mp, \
+-			xfs_daddr_to_agno(mp,d), xfs_daddr_to_agbno(mp,d))
+-#define	XFS_FSB_TO_DADDR(mp,fsbno)	XFS_AGB_TO_DADDR(mp, \
+-			XFS_FSB_TO_AGNO(mp,fsbno), XFS_FSB_TO_AGBNO(mp,fsbno))
++/*
++ * DCTAG — the daddr round trip.  The original definitions decompose and
++ * recompose through XFS_FSB_TO_AGNO / xfs_daddr_to_agno, both of which MASK
++ * the tag away on an armed mount.  Left alone they would therefore strip the
++ * tag on the way to the bio (the data path is xfs_iomap.c iomap->addr =
++ * BBTOB(xfs_fsb_to_db(...)) -> XFS_FSB_TO_DADDR), making the channel a
++ * silent no-op.  So each direction re-adds the tag term explicitly.
++ *
++ * Correctness of the added term rests on ONE inequality, sb_dblocks <= 2^W,
++ * enforced at arming.  XFS_AGB_TO_DADDR yields the linear block offset
++ * agno * sb_agblocks + agbno, hence always under the tag window [W, W+8): the
++ * OR is a disjoint union, exactly the arithmetic sum, for ANY agsize.  (A
++ * non-power-of-two agsize makes that offset differ from the fsbno agno << as
++ * | agbno; it need not match, since the device's key IS the linear offset.)
++ * On every other mount xfs_dctag_mask() is 0 and both macros collapse to
++ * their original text.
++ */
++#define	XFS_DADDR_TO_FSB(mp,d)	(XFS_AGB_TO_FSB(mp, \
++			xfs_daddr_to_agno(mp,d), xfs_daddr_to_agbno(mp,d)) | \
++		(((xfs_fsblock_t)XFS_BB_TO_FSBT(mp, d)) & xfs_dctag_mask(mp)))
++#define	XFS_FSB_TO_DADDR(mp,fsbno)	(XFS_AGB_TO_DADDR(mp, \
++			XFS_FSB_TO_AGNO(mp,fsbno), XFS_FSB_TO_AGBNO(mp,fsbno)) | \
++		((xfs_daddr_t)XFS_FSB_TO_BB(mp, (fsbno) & xfs_dctag_mask(mp))))
+ 
+ /*
+  * File system sector to basic block conversions.
+@@ -694,8 +713,16 @@ struct xfs_agfl {
+ 
+ #define XFS_AGB_TO_FSB(mp,agno,agbno)	\
+ 	(((xfs_fsblock_t)(agno) << (mp)->m_sb.sb_agblklog) | (agbno))
++/*
++ * DCTAG: this is the SINGLE agno decoder in XFS (all ~50 callers route
++ * through it), so masking the tag off here is what makes xfs_verify_fsbno()
++ * and every other consumer of a decoded agno work unchanged on a tagged
++ * fsbno.  xfs_dctag_agno_clear() is 0 elsewhere, so the unarmed expansion is
++ * bit-identical to the original.
++ */
+ #define	XFS_FSB_TO_AGNO(mp,fsbno)	\
+-	((xfs_agnumber_t)((fsbno) >> (mp)->m_sb.sb_agblklog))
++	((xfs_agnumber_t)((fsbno) >> (mp)->m_sb.sb_agblklog) & \
++	 ~xfs_dctag_agno_clear(mp))
+ #define	XFS_FSB_TO_AGBNO(mp,fsbno)	\
+ 	((xfs_agblock_t)((fsbno) & xfs_mask32lo((mp)->m_sb.sb_agblklog)))
+ #define	XFS_AGB_TO_DADDR(mp,agno,agbno)	\
+diff --git a/libxfs/xfs_group.h b/libxfs/xfs_group.h
+index 242b056..da21759 100644
+--- a/libxfs/xfs_group.h
++++ b/libxfs/xfs_group.h
+@@ -120,6 +120,22 @@ xfs_fsb_to_gno(
+ {
+ 	if (!mp->m_groups[type].blklog)
+ 		return 0;
++#ifdef CONFIG_XFS_DCTAG
++	/*
++	 * Second agno decoder next to XFS_FSB_TO_AGNO, same rule: a
++	 * user-data fsbno carries the tag immediately above the agno field
++	 * on an armed mount, and the deferred-intent paths (rmap / extent
++	 * free / refcount) hand their recorded br_startblock straight to
++	 * this helper via xfs_group_intent_get().  Without the mask the
++	 * quotient is tag * 2^m + agno, xfs_group_get() returns NULL, and
++	 * the first delalloc writeback on an rmapbt image oopses in
++	 * xfs_rmap_finish_one().  Only the AG space carries the tag; RT
++	 * group numbers are untouched.
++	 */
++	if (type == XG_TYPE_AG)
++		return (uint32_t)(fsbno >> mp->m_groups[type].blklog) &
++		       ~xfs_dctag_agno_clear(mp);
++#endif
+ 	return fsbno >> mp->m_groups[type].blklog;
+ }
+ 
+diff --git a/libxfs/xfs_sb.c b/libxfs/xfs_sb.c
+index 3dc5f5d..9951f31 100644
+--- a/libxfs/xfs_sb.c
++++ b/libxfs/xfs_sb.c
+@@ -1574,6 +1574,8 @@ xfs_sb_get_secondary(
+ 	if (error)
+ 		return error;
+ 	bp->b_ops = &xfs_sb_buf_ops;
++	/* DCTAG: secondary superblocks are the semi-permanent static class */
++	xfs_buf_set_dctag_class(bp, XFS_DCTAG_META_PERM);
+ 	xfs_buf_oneshot(bp);
+ 	*bpp = bp;
+ 	return 0;
+diff --git a/libxfs/xfs_symlink_remote.c b/libxfs/xfs_symlink_remote.c
+index fb47a76..90222cc 100644
+--- a/libxfs/xfs_symlink_remote.c
++++ b/libxfs/xfs_symlink_remote.c
+@@ -20,6 +20,7 @@
+ #include "xfs_bit.h"
+ #include "xfs_bmap.h"
+ #include "xfs_health.h"
++#include "xfs_dctag.h"
+ 
+ /*
+  * Each contiguous block has a header, so it is not just a simple pathlen
+@@ -363,6 +364,8 @@ xfs_symlink_write_target(
+ 		if (error)
+ 			return error;
+ 		bp->b_ops = &xfs_symlink_buf_ops;
++		/* DCTAG: remote symlink targets are single-file-owned metadata */
++		xfs_dctag_buf_stamp(bp, ip);
+ 
+ 		byte_cnt = XFS_SYMLINK_BUF_SPACE(mp, byte_cnt);
+ 		byte_cnt = min(byte_cnt, pathlen);
+diff --git a/xfs_buf.c b/xfs_buf.c
+index 5d560e9..27942f3 100644
+--- a/xfs_buf.c
++++ b/xfs_buf.c
+@@ -179,6 +179,11 @@ _xfs_buf_alloc(
+ 	bp->b_target = target;
+ 	bp->b_mount = target->bt_mount;
+ 	bp->b_flags = flags;
++	/* DCTAG: metadata defaults to the shared/global dynamic class; owner-
++	 * aware acquisition sites re-stamp (kmem_cache_zalloc left it 0 =
++	 * UNTAGGED, which would leave all metadata in the unlabelled wire
++	 * class). */
++	xfs_buf_set_dctag_class(bp, XFS_DCTAG_META_DYN);
+ 
+ 	error = xfs_buf_get_maps(bp, nmaps);
+ 	if (error)  {
+@@ -1458,6 +1463,28 @@ xfs_buf_bio_op(
+ 	return op | REQ_META;
+ }
+ 
++/*
++ * DCTAG: compose the buffer's class onto an outgoing sector.  Gated on the
++ * armed mount exactly like the user-data path — m_dctag_bits is 0 until
++ * xfs_mountfs() has confirmed the layout against the device's advertised
++ * capacity, and 0 forever on every other mount, so this is the identity on
++ * the vanilla path.  The log and RT targets are excluded: only the data
++ * device carries the negotiated tag space.
++ */
++static inline xfs_daddr_t
++xfs_buf_dctag_compose(
++	const struct xfs_buf	*bp,
++	xfs_daddr_t		daddr)
++{
++#ifdef CONFIG_XFS_DCTAG
++	const struct xfs_mount	*mp = bp->b_mount;
++
++	if (mp && mp->m_dctag_bits && bp->b_target == mp->m_ddev_targp)
++		daddr |= (xfs_daddr_t)bp->b_dctag << mp->m_dctag_shift;
++#endif
++	return daddr;
++}
++
+ static void
+ xfs_buf_submit_bio(
+ 	struct xfs_buf		*bp)
+@@ -1496,11 +1523,12 @@ xfs_buf_submit_bio(
+ 
+ 		split = bio_split(bio, bp->b_maps[map].bm_len, GFP_NOFS,
+ 				&fs_bio_set);
+-		split->bi_iter.bi_sector = bp->b_maps[map].bm_bn;
++		split->bi_iter.bi_sector =
++			xfs_buf_dctag_compose(bp, bp->b_maps[map].bm_bn);
+ 		bio_chain(split, bio);
+ 		submit_bio(split);
+ 	}
+-	bio->bi_iter.bi_sector = bp->b_maps[map].bm_bn;
++	bio->bi_iter.bi_sector = xfs_buf_dctag_compose(bp, bp->b_maps[map].bm_bn);
+ 	submit_bio(bio);
+ 	blk_finish_plug(&plug);
+ }
+diff --git a/xfs_buf.h b/xfs_buf.h
+index 80e06ee..7a31f78 100644
+--- a/xfs_buf.h
++++ b/xfs_buf.h
+@@ -219,6 +219,17 @@ struct xfs_buf {
+ 	int			b_last_error;
+ 
+ 	const struct xfs_buf_ops	*b_ops;
++#ifdef CONFIG_XFS_DCTAG
++	/*
++	 * DCTAG class of this buffer's contents.  Composed onto the outgoing
++	 * bi_sector at bio assembly only — never part of the cache key, so
++	 * buffer identity and lookup are untouched.  Defaults to META_DYN
++	 * (shared/global dynamic metadata: AG headers, AG btrees, inode
++	 * chunks); acquisition sites that know the owning inode overwrite it
++	 * with that inode's tag, and superblock buffers stamp META_PERM.
++	 */
++	uint8_t			b_dctag;
++#endif
+ 	struct rcu_head		b_rcu;
+ };
+ 
+@@ -336,6 +347,31 @@ static inline xfs_daddr_t xfs_buf_daddr(struct xfs_buf *bp)
+ 	return bp->b_maps[0].bm_bn;
+ }
+ 
++/*
++ * DCTAG wire classes (static enum [0, 4) + hashed cohort values [4, 254];
++ * 255 stays forbidden as the device's "never tagged" OOB sentinel).
++ *
++ * Tag 0 must keep meaning "no tag composed at all": it is the identity
++ * transform, which is what makes an unarmed mount bit-identical to vanilla
++ * and keeps the composition sites branch-free.  The journal gets its own
++ * value rather than sharing 0: sharing a wire class with the journal would
++ * actively assert "these blocks die with the journal records", which is
++ * false for unlabelled user data, and it would make the device-side census
++ * unable to decompose journal traffic from unlabelled payload.
++ */
++#define XFS_DCTAG_UNTAGGED	0	/* no label: identity compose */
++#define XFS_DCTAG_LOG		1	/* journal (explicitly stamped) */
++#define XFS_DCTAG_META_DYN	2	/* shared/global dynamic metadata */
++#define XFS_DCTAG_META_PERM	3	/* semi-permanent (superblock) */
++#define XFS_DCTAG_HASH_BASE	4	/* first hashed cohort value */
++
++static inline void xfs_buf_set_dctag_class(struct xfs_buf *bp, uint8_t class)
++{
++#ifdef CONFIG_XFS_DCTAG
++	bp->b_dctag = class;
++#endif
++}
++
+ void xfs_buf_set_ref(struct xfs_buf *bp, int lru_ref);
+ 
+ /*
+diff --git a/xfs_dctag.h b/xfs_dctag.h
+new file mode 100644
+index 0000000..e8dbd63
+--- /dev/null
++++ b/xfs_dctag.h
+@@ -0,0 +1,177 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * DCTAG — in-band LBA tagging of death-cohort information.
++ *
++ * The tag says "these blocks are expected to die together".  It rides the
++ * high bits of the outgoing device address, above the key field:
++ *
++ *	[ dctag 8 ][ key W ]
++ *
++ * The key field is the linearized filesystem address -- the daddr in
++ * fs-block units, agno * sb_agblocks + agbno -- and the geometry constraint
++ * that keeps it separable from the tag is sb_dblocks <= 2^W, not a
++ * power-of-two agsize; the tag field is placement metadata the device strips
++ * before its L2P lookup.  The tag therefore steers placement only — it is a
++ * write-time property, and read symmetry is not required for correctness.
++ *
++ * For file data the tag is composed into the fsbno once, at allocation
++ * (xfs_dctag_compose()), and rides in the bmbt from there; every address
++ * decoder masks it back out (XFS_FSB_TO_AGNO / xfs_daddr_to_agno).
++ * Metadata and the journal carry their class on the outgoing daddr at bio
++ * assembly instead (xfs_buf.c / xfs_log.c), which never reaches disk.
++ */
++#ifndef __XFS_DCTAG_H__
++#define __XFS_DCTAG_H__
++
++#ifdef CONFIG_XFS_DCTAG
++
++#include <linux/hash.h>
++
++/*
++ * Map an arbitrary 32-bit source value onto a wire tag.  The hash must
++ * never produce a reserved value:
++ *
++ *   [0, XFS_DCTAG_HASH_BASE)  the static enum (see xfs_buf.h):
++ *	  0 = UNTAGGED (identity compose — projid 0, "nobody set a label"),
++ *	  1 = LOG (journal), 2 = META_DYN (shared/global dynamic metadata),
++ *	  3 = META_PERM (semi-permanent: superblock).
++ *   0xFF the device's "never tagged" OOB fill value; a cohort folded onto
++ *	  it would be miscounted rather than merely misplaced.
++ *
++ * Folding into [XFS_DCTAG_HASH_BASE, 254] reserves all of them in a single
++ * step and keeps the distribution uniform.  The source is hashed first
++ * because the low bits of a project id are assigned serially by whoever
++ * labelled the tree, and would correlate with inode chunk layout rather
++ * than with lifetime.
++ */
++static inline uint8_t
++xfs_dctag_fold(uint32_t hashval)
++{
++	return XFS_DCTAG_HASH_BASE + (uint8_t)(hashval %
++					  (255 - XFS_DCTAG_HASH_BASE));
++}
++
++/*
++ * Tag assembly, by descending explicitness:
++ *
++ *   1. filename .dcXX tag, captured at create (i_dctag_name)
++ *   2. project id (installed explicit label, PROJINHERIT subtree)
++ *   3. leaf-default (hash of the owning dir, i_dctag_leaf)
++ *
++ * The two in-core fields are only ever set when their mount knob was on at
++ * create time, so no knob checks are repeated here.  Both decay on inode
++ * eviction; the fallback order below then degrades the hint, never the
++ * correctness.
++ */
++static inline uint8_t
++xfs_dctag_of(const struct xfs_inode *ip)
++{
++	if (!ip->i_mount->m_dctag_bits)
++		return 0;
++
++	if (ip->i_dctag_name)
++		return ip->i_dctag_name;
++
++	if (ip->i_projid != 0)
++		return xfs_dctag_fold(hash_32(ip->i_projid, 32));
++
++	return ip->i_dctag_leaf;
++}
++
++/*
++ * Capture the create-time tag sources.  Called exactly once per inode, from
++ * the create/symlink paths while the dentry name is still in reach; rename
++ * and link never call it (birth-fixed: allocation has already happened under
++ * fsync-before-rename, and the tag is an opaque identity).
++ *
++ * Filename syntax: ".dc" + exactly two of [0-9a-z], anchored at the end of
++ * the basename or of the pre-':' segment (Maildir info suffixes are appended
++ * after ':' and change on flag renames).  A longer tail cannot reduce
++ * post-fold collisions (the fold target is 8 bits), so two chars is the
++ * whole grammar.
++ *
++ * Leaf-default: files fold the parent's ino, directories their own, so a
++ * directory's blocks cohort with the files it contains.
++ */
++static inline void
++xfs_dctag_capture(
++	struct xfs_inode	*ip,
++	const struct xfs_inode	*dp,
++	const unsigned char	*fname,
++	int			namelen)
++{
++	struct xfs_mount	*mp = ip->i_mount;
++
++	if (!mp->m_dctag_bits)
++		return;
++
++	if (mp->m_dctag_leaf_en)
++		ip->i_dctag_leaf = xfs_dctag_fold((uint32_t)hash_64(
++		    S_ISDIR(VFS_I(ip)->i_mode) ? ip->i_ino : dp->i_ino, 32));
++
++	if (mp->m_dctag_name_en && fname && namelen >= 5) {
++		int		end = namelen;
++		int		i;
++		unsigned char	c1, c2;
++
++		for (i = 0; i < namelen; i++) {
++			if (fname[i] == ':') {
++				end = i;
++				break;
++			}
++		}
++		if (end < 5)
++			return;
++		c1 = fname[end - 2];
++		c2 = fname[end - 1];
++		if (fname[end - 5] != '.' || fname[end - 4] != 'd' ||
++		    fname[end - 3] != 'c')
++			return;
++		if (!((c1 >= '0' && c1 <= '9') || (c1 >= 'a' && c1 <= 'z')))
++			return;
++		if (!((c2 >= '0' && c2 <= '9') || (c2 >= 'a' && c2 <= 'z')))
++			return;
++
++		ip->i_dctag_name = xfs_dctag_fold(hash_32(
++		    ((uint32_t)c1 << 8) | c2, 32));
++	}
++}
++
++/*
++ * Stamp a metadata buffer with its owning inode's tag (the single-file /
++ * dir-owned metadata: bmbt, dir/attr da blocks, remote attr values, remote
++ * symlink targets).  A zero tag (unarmed mount, projid 0) leaves the buffer
++ * in its default META_DYN class — writing 0 here would fold unlabelled
++ * metadata into the untagged wire class instead.
++ */
++static inline void
++xfs_dctag_buf_stamp(struct xfs_buf *bp, const struct xfs_inode *ip)
++{
++	uint8_t			tag = xfs_dctag_of(ip);
++
++	if (tag)
++		bp->b_dctag = tag;
++}
++
++#else	/* !CONFIG_XFS_DCTAG */
++
++static inline uint8_t
++xfs_dctag_of(const struct xfs_inode *ip)
++{
++	return 0;
++}
++
++static inline void
++xfs_dctag_capture(struct xfs_inode *ip, const struct xfs_inode *dp,
++		  const unsigned char *fname, int namelen)
++{
++}
++
++static inline void
++xfs_dctag_buf_stamp(struct xfs_buf *bp, const struct xfs_inode *ip)
++{
++}
++
++#endif	/* CONFIG_XFS_DCTAG */
++
++#endif	/* __XFS_DCTAG_H__ */
+diff --git a/xfs_icache.c b/xfs_icache.c
+index 7b6c026..3ca69c8 100644
+--- a/xfs_icache.c
++++ b/xfs_icache.c
+@@ -123,6 +123,10 @@ xfs_inode_alloc(
+ 	ip->i_diflags2 = mp->m_ino_geo.new_diflags2;
+ 	ip->i_nblocks = 0;
+ 	ip->i_forkoff = 0;
++#ifdef CONFIG_XFS_DCTAG
++	ip->i_dctag_name = 0;
++	ip->i_dctag_leaf = 0;
++#endif
+ 	ip->i_sick = 0;
+ 	ip->i_checked = 0;
+ 	INIT_WORK(&ip->i_ioend_work, xfs_end_io);
+@@ -409,6 +413,16 @@ xfs_iget_recycle(
+ 	 */
+ 	ip->i_flags &= ~XFS_IRECLAIM_RESET_FLAGS;
+ 	ip->i_flags |= XFS_INEW;
++#ifdef CONFIG_XFS_DCTAG
++	/*
++	 * The create-time tags are per-lifetime state as well: a recycled
++	 * inode number must not carry the previous file's name tag into a
++	 * file whose name declares none (xfs_dctag_capture() only assigns
++	 * i_dctag_name when a suffix is present).
++	 */
++	ip->i_dctag_name = 0;
++	ip->i_dctag_leaf = 0;
++#endif
+ 	xfs_perag_clear_inode_tag(pag, XFS_INO_TO_AGINO(mp, ip->i_ino),
+ 			XFS_ICI_RECLAIM_TAG);
+ 	inode->i_state = I_NEW;
+diff --git a/xfs_inode.h b/xfs_inode.h
+index c08093a..5c90c0e 100644
+--- a/xfs_inode.h
++++ b/xfs_inode.h
+@@ -75,6 +75,16 @@ typedef struct xfs_inode {
+ 		uint16_t	i_flushiter;	/* incremented on flush */
+ 	};
+ 	uint8_t			i_forkoff;	/* attr fork offset >> 3 */
++#ifdef CONFIG_XFS_DCTAG
++	/*
++	 * In-core only, never persisted: the explicit death-cohort tag
++	 * captured from the filename at create (.dcXX) and the leaf-default
++	 * tag (hash of the owning dir).  Lost on inode eviction, which only
++	 * decays the placement hint (xfs_dctag.h).
++	 */
++	uint8_t			i_dctag_name;
++	uint8_t			i_dctag_leaf;
++#endif
+ 	enum xfs_metafile_type	i_metatype;	/* XFS_METAFILE_* */
+ 	uint16_t		i_diflags;	/* XFS_DIFLAG_... */
+ 	uint64_t		i_diflags2;	/* XFS_DIFLAG2_... */
+diff --git a/xfs_iops.c b/xfs_iops.c
+index 40289fe..8b03dd4 100644
+--- a/xfs_iops.c
++++ b/xfs_iops.c
+@@ -29,6 +29,7 @@
+ #include "xfs_xattr.h"
+ #include "xfs_file.h"
+ #include "xfs_bmap.h"
++#include "xfs_dctag.h"
+ 
+ #include <linux/posix_acl.h>
+ #include <linux/security.h>
+@@ -230,6 +231,9 @@ xfs_generic_create(
+ 
+ 	inode = VFS_I(ip);
+ 
++	xfs_dctag_capture(ip, XFS_I(dir),
++	    tmpfile ? NULL : name.name, tmpfile ? 0 : name.len);
++
+ 	error = xfs_inode_init_security(inode, dir, &dentry->d_name);
+ 	if (unlikely(error))
+ 		goto out_cleanup_inode;
+@@ -448,6 +452,8 @@ xfs_vn_symlink(
+ 
+ 	inode = VFS_I(cip);
+ 
++	xfs_dctag_capture(cip, XFS_I(dir), name.name, name.len);
++
+ 	error = xfs_inode_init_security(inode, dir, &dentry->d_name);
+ 	if (unlikely(error))
+ 		goto out_cleanup_inode;
+diff --git a/xfs_log.c b/xfs_log.c
+index f8851ff..b351102 100644
+--- a/xfs_log.c
++++ b/xfs_log.c
+@@ -1667,6 +1667,24 @@ xlog_write_iclog(
+ 		 howmany(count, PAGE_SIZE),
+ 		 REQ_OP_WRITE | REQ_META | REQ_SYNC | REQ_IDLE);
+ 	iclog->ic_bio.bi_iter.bi_sector = log->l_logBBstart + bno;
++#ifdef CONFIG_XFS_DCTAG
++	/*
++	 * Stamp the journal's own wire class (XFS_DCTAG_LOG).  iclogs never
++	 * pass through xfs_buf, so there is no b_dctag to carry it; the tag
++	 * is OR'd onto the outgoing sector here, in the daddr domain, exactly
++	 * as the buffer path does at bio assembly.
++	 *
++	 * Read symmetry is not required for correctness: the device strips
++	 * the tag before its L2P lookup, so an untagged read of a tagged
++	 * write resolves to the same key.  The tag steers placement only,
++	 * which is a write-time property.  Only the data device carries the
++	 * negotiated tag space (an external log is a different bdev).
++	 */
++	if (log->l_mp->m_dctag_bits &&
++	    log->l_targ == log->l_mp->m_ddev_targp)
++		iclog->ic_bio.bi_iter.bi_sector |=
++			(sector_t)XFS_DCTAG_LOG << log->l_mp->m_dctag_shift;
++#endif
+ 	iclog->ic_bio.bi_end_io = xlog_bio_end_io;
+ 	iclog->ic_bio.bi_private = iclog;
+ 
+@@ -1712,6 +1730,13 @@ xlog_write_iclog(
+ 
+ 		/* restart at logical offset zero for the remainder */
+ 		iclog->ic_bio.bi_iter.bi_sector = log->l_logBBstart;
++#ifdef CONFIG_XFS_DCTAG
++		/* The remainder is a log write too: re-apply the class. */
++		if (log->l_mp->m_dctag_bits &&
++		    log->l_targ == log->l_mp->m_ddev_targp)
++			iclog->ic_bio.bi_iter.bi_sector |=
++				(sector_t)XFS_DCTAG_LOG << log->l_mp->m_dctag_shift;
++#endif
+ 	}
+ 
+ 	submit_bio(&iclog->ic_bio);
+diff --git a/xfs_log_recover.c b/xfs_log_recover.c
+index 2f76531..de42a13 100644
+--- a/xfs_log_recover.c
++++ b/xfs_log_recover.c
+@@ -124,6 +124,7 @@ xlog_do_io(
+ 	char			*data,
+ 	enum req_op		op)
+ {
++	xfs_daddr_t		daddr;
+ 	int			error;
+ 
+ 	if (XFS_IS_CORRUPT(log->l_mp, !xlog_verify_bno(log, blk_no, nbblks))) {
+@@ -137,8 +138,19 @@ xlog_do_io(
+ 	nbblks = round_up(nbblks, log->l_sectBBsize);
+ 	ASSERT(nbblks > 0);
+ 
+-	error = xfs_rw_bdev(log->l_targ->bt_bdev, log->l_logBBstart + blk_no,
+-			BBTOB(nbblks), data, op);
++	daddr = log->l_logBBstart + blk_no;
++#ifdef CONFIG_XFS_DCTAG
++	/*
++	 * The log's wire class rides on every log write, not only on iclogs:
++	 * xlog_write_log_records() (head stamping, stale-block clearing at
++	 * mount) comes through here.  Same rule as xlog_write_iclog(): data
++	 * device only, write-time only.
++	 */
++	if (op == REQ_OP_WRITE && log->l_mp->m_dctag_bits &&
++	    log->l_targ == log->l_mp->m_ddev_targp)
++		daddr |= (xfs_daddr_t)XFS_DCTAG_LOG << log->l_mp->m_dctag_shift;
++#endif
++	error = xfs_rw_bdev(log->l_targ->bt_bdev, daddr, BBTOB(nbblks), data, op);
+ 	if (error && !xlog_is_shutdown(log)) {
+ 		xfs_alert(log->l_mp,
+ 			  "log recovery %s I/O error at daddr 0x%llx len %d error %d",
+diff --git a/xfs_mount.c b/xfs_mount.c
+index b693565..5a67b22 100644
+--- a/xfs_mount.c
++++ b/xfs_mount.c
+@@ -195,6 +195,9 @@ reread:
+ 		return error;
+ 	}
+ 
++	/* DCTAG: the superblock is the semi-permanent static class */
++	xfs_buf_set_dctag_class(bp, XFS_DCTAG_META_PERM);
++
+ 	/*
+ 	 * Initialize the mount structure from the superblock.
+ 	 */
+@@ -681,6 +684,100 @@ xfs_mountfs(
+ 
+ 	xfs_sb_mount_common(mp, sbp);
+ 
++#ifdef CONFIG_XFS_DCTAG
++	/*
++	 * DCTAG layout negotiation.  The tag is not a format property —
++	 * nothing needs a feature bit to key off — so there is no superblock
++	 * field to derive the key width W from.  Ask the device instead.
++	 *
++	 * The device advertises 2^(W+8) blocks, so its capacity in 512-byte
++	 * sectors is exactly 2^(W+8+blkbb_log).  That single number carries
++	 * the whole negotiation, and checking it is what closes the silent
++	 * wrong-answer channel: if host and device disagree about which bits
++	 * are live, they disagree about where the key ends, and every tagged
++	 * address would land somewhere else entirely.  Without this check the
++	 * mount succeeds and the damage shows up only as a skewed measurement.
++	 *
++	 * Failing the mount (rather than quietly dropping the tag) is
++	 * deliberate: a silently degraded run still produces a number, and
++	 * that number would be recorded as if the channel had been on.
++	 */
++	if (mp->m_dctag_req) {
++		uint8_t		w_d = 8;
++		uint64_t	sectors;
++		unsigned int	total, w, want;
++		uint8_t		as = sbp->sb_agblklog;
++		uint8_t		m = 0;
++
++		sectors = bdev_nr_sectors(mp->m_ddev_targp->bt_bdev);
++		if (!is_power_of_2(sectors)) {
++			xfs_warn(mp,
++	"DCTAG: device capacity %llu sectors is not a power of two — the device is not exposing a tagged address space",
++				sectors);
++			return -EINVAL;
++		}
++
++		total = ilog2(sectors);
++		if (total < w_d + mp->m_blkbb_log) {
++			xfs_warn(mp,
++	"DCTAG: device capacity 2^%u sectors is too small for w_d=%u",
++				total, w_d);
++			return -EINVAL;
++		}
++
++		w = total - w_d - mp->m_blkbb_log;
++		if ((uint64_t)sbp->sb_dblocks > (1ULL << w)) {
++			xfs_warn(mp,
++	"DCTAG: filesystem has %llu blocks but the key field holds only 2^%u",
++				(unsigned long long)sbp->sb_dblocks, w);
++			return -EINVAL;
++		}
++
++		/*
++		 * BLK_DEV_MAX_SECTORS caps the advertised space at 2^54 - 1
++		 * sectors, and set_capacity() truncates past it after a single
++		 * pr_warn_once.  Past the truncation only the bios carrying a
++		 * HIGH tag value fail — a partial failure that skews the
++		 * workload rather than stopping it — so refuse up front.
++		 */
++		want = w + w_d + mp->m_blkbb_log;
++		if (want > 53) {
++			xfs_warn(mp,
++	"DCTAG: W=%u with w_d=%u exceeds the block-layer ceiling (W+8+%u=%u > 53)",
++				w, w_d, mp->m_blkbb_log, want);
++			return -EINVAL;
++		}
++
++		/*
++		 * The tag is composed into the fsbno at allocation, so the
++		 * fsbno's agno field must end exactly where the tag window
++		 * begins: XFS_FSB_TO_AGNO recovers agno only if as + m == W.
++		 * It is equally the cross-check that host and device agree on
++		 * the key width (W came from the device, as and m from the
++		 * superblock).  Agsize need NOT be a power of two -- the
++		 * daddr domain strips the tag before dividing (xfs_mount.h),
++		 * so separability rests on the sb_dblocks <= 2^W check above.
++		 */
++		while ((1U << m) < sbp->sb_agcount)
++			m++;
++		if (as + m != w) {
++			xfs_warn(mp,
++	"DCTAG: agblklog %u + agno bits %u != W %u — host and device disagree on the key width",
++				as, m, w);
++			return -EINVAL;
++		}
++
++		mp->m_dctag_w = w;
++		mp->m_dctag_agno_clear = (xfs_agnumber_t)~((1U << m) - 1);
++		mp->m_dctag_mask = (xfs_fsblock_t)0xFFULL << w;
++		mp->m_dctag_bits = w_d;
++		mp->m_dctag_shift = w + mp->m_blkbb_log;
++		xfs_info(mp,
++	"DCTAG: armed at fsbno bits [%u,%u) (as=%u m=%u S_dir=%u daddr-domain, device capacity 2^%u sectors)",
++			w, w + 8, as, m, mp->m_dctag_shift, total);
++	}
++#endif
++
+ 	/*
+ 	 * Check for a mismatched features2 values.  Older kernels read & wrote
+ 	 * into the wrong sb offset for sb_features2 on some platforms due to
+diff --git a/xfs_mount.h b/xfs_mount.h
+index fbed172..b3243d5 100644
+--- a/xfs_mount.h
++++ b/xfs_mount.h
+@@ -187,6 +187,44 @@ typedef struct xfs_mount {
+ 	int			m_fixedfsid[2];	/* unchanged for life of FS */
+ 	uint			m_qflags;	/* quota status flags */
+ 	uint64_t		m_features;	/* active filesystem features */
++#ifdef CONFIG_XFS_DCTAG
++	/*
++	 * DCTAG address layout (armed by xfs_mountfs() only after the
++	 * device's advertised capacity has confirmed it):
++	 *
++	 *   fsbno = [ dctag 8 ][ agno m ][ agbno as ]
++	 *
++	 * m = ceil(log2(sb_agcount)), W = sb_agblklog + m is the key width
++	 * shared with the device ("the low W bits are the L2P key").  The
++	 * device advertises 2^(W+8) blocks, which is both the negotiation
++	 * and the cross-check.
++	 *
++	 * Address-conversion masks, phrased so that the ZERO value
++	 * reproduces vanilla behaviour exactly (the conversion macros stay
++	 * branch-free and are correct before xfs_mountfs() has derived
++	 * anything):
++	 *
++	 *   m_dctag_agno_clear — high bits to strip off a decoded agno (the
++	 *     tag lands there once an fsbno carries one).  0 => strip nothing.
++	 *   m_dctag_mask       — the tag's bit window inside an fsbno,
++	 *     0xFFULL << W.  0 => no tag window, every tag term vanishes and
++	 *     XFS_FSB_TO_DADDR collapses to its original definition.
++	 *
++	 * m_dctag_req is what the mount option asked for; m_dctag_bits and
++	 * m_dctag_shift are armed together in xfs_mountfs() only after the
++	 * negotiation.  Keeping the request separate is what stops a
++	 * half-armed state (bits set, shift still 0) from composing a tag
++	 * into bit 0 of the address.
++	 */
++	uint8_t			m_dctag_w;	      /* key width W = as + m */
++	uint8_t			m_dctag_shift;	      /* daddr domain: W + blkbb_log */
++	uint8_t			m_dctag_bits;	      /* 0 = off, else 8 */
++	bool			m_dctag_req;	      /* -o dctag given */
++	bool			m_dctag_name_en;      /* -o dctag_name: filename .dcXX source */
++	bool			m_dctag_leaf_en;      /* -o dctag_leaf: leaf-default source */
++	xfs_agnumber_t		m_dctag_agno_clear;
++	xfs_fsblock_t		m_dctag_mask;
++#endif
+ 	uint64_t		m_low_space[XFS_LOWSP_MAX];
+ 	uint64_t		m_low_rtexts[XFS_LOWSP_MAX];
+ 	uint64_t		m_rtxblkmask;	/* rt extent block mask */
+@@ -617,18 +655,57 @@ void xfs_do_force_shutdown(struct xfs_mount *mp, uint32_t flags, char *fname,
+  */
+ #define XFS_MFSI_QUIET		0x40	/* Be silent if mount errors found */
+ 
++/*
++ * DCTAG mask accessors.  Both read as 0 — the vanilla-equivalent value — on
++ * an unarmed mount, and are compile-time 0 when DCTAG is configured out, so
++ * every conversion macro stays a single branch-free expression on all paths.
++ */
++#ifdef CONFIG_XFS_DCTAG
++static inline xfs_agnumber_t xfs_dctag_agno_clear(const struct xfs_mount *mp)
++{
++	return mp->m_dctag_agno_clear;
++}
++
++static inline xfs_fsblock_t xfs_dctag_mask(const struct xfs_mount *mp)
++{
++	return mp->m_dctag_mask;
++}
++#else
++static inline xfs_agnumber_t xfs_dctag_agno_clear(const struct xfs_mount *mp)
++{
++	return 0;
++}
++
++static inline xfs_fsblock_t xfs_dctag_mask(const struct xfs_mount *mp)
++{
++	return 0;
++}
++#endif /* CONFIG_XFS_DCTAG */
++
++/*
++ * DCTAG: strip the tag BEFORE the division, not after.  These divide by
++ * sb_agblocks -- a shift only when agsize is a power of two -- and the tag
++ * term is not in general a multiple of sb_agblocks, so dividing first mixes
++ * it into the quotient and no mask on the result recovers agno.  Masking the
++ * tag window off the dividend is exact for ANY agsize, which is what
++ * xfs_mountfs() actually admits: it enforces sb_agblklog + m == W and
++ * sb_dblocks <= 2^W, never a power-of-two agsize.  (This is the daddr domain,
++ * whose key is the linear offset agno * sb_agblocks + agbno, not the fsbno;
++ * sb_dblocks <= 2^W puts both under the tag window.)  xfs_dctag_mask() is 0
++ * on every other mount, so `& ~0` is bit-identical to vanilla.
++ */
+ static inline xfs_agnumber_t
+ xfs_daddr_to_agno(struct xfs_mount *mp, xfs_daddr_t d)
+ {
+-	xfs_rfsblock_t ld = XFS_BB_TO_FSBT(mp, d);
++	xfs_rfsblock_t ld = XFS_BB_TO_FSBT(mp, d) & ~xfs_dctag_mask(mp);
+ 	do_div(ld, mp->m_sb.sb_agblocks);
+-	return (xfs_agnumber_t) ld;
++	return (xfs_agnumber_t)ld;
+ }
+ 
+ static inline xfs_agblock_t
+ xfs_daddr_to_agbno(struct xfs_mount *mp, xfs_daddr_t d)
+ {
+-	xfs_rfsblock_t ld = XFS_BB_TO_FSBT(mp, d);
++	xfs_rfsblock_t ld = XFS_BB_TO_FSBT(mp, d) & ~xfs_dctag_mask(mp);
+ 	return (xfs_agblock_t) do_div(ld, mp->m_sb.sb_agblocks);
+ }
+ 
+diff --git a/xfs_super.c b/xfs_super.c
+index 0055066..7b14c69 100644
+--- a/xfs_super.c
++++ b/xfs_super.c
+@@ -110,6 +110,7 @@ enum {
+ 	Opt_prjquota, Opt_uquota, Opt_gquota, Opt_pquota,
+ 	Opt_uqnoenforce, Opt_gqnoenforce, Opt_pqnoenforce, Opt_qnoenforce,
+ 	Opt_discard, Opt_nodiscard, Opt_dax, Opt_dax_enum,
++	Opt_dctag, Opt_dctag_name, Opt_dctag_leaf,
+ };
+ 
+ static const struct fs_parameter_spec xfs_fs_parameters[] = {
+@@ -154,6 +155,9 @@ static const struct fs_parameter_spec xfs_fs_parameters[] = {
+ 	fsparam_flag("nodiscard",	Opt_nodiscard),
+ 	fsparam_flag("dax",		Opt_dax),
+ 	fsparam_enum("dax",		Opt_dax_enum, dax_param_enums),
++	fsparam_flag("dctag",		Opt_dctag),
++	fsparam_flag("dctag_name",	Opt_dctag_name),
++	fsparam_flag("dctag_leaf",	Opt_dctag_leaf),
+ 	{}
+ };
+ 
+@@ -194,6 +198,19 @@ xfs_fs_show_options(
+ 
+ 	seq_printf(m, ",inode%d", xfs_has_small_inums(mp) ? 32 : 64);
+ 
++#ifdef CONFIG_XFS_DCTAG
++	/*
++	 * Print the armed state, not the request: a run whose knob does not
++	 * appear in /proc/mounts cannot be reconstructed from a saved log.
++	 */
++	if (mp->m_dctag_bits)
++		seq_puts(m, ",dctag");
++	if (mp->m_dctag_bits && mp->m_dctag_name_en)
++		seq_puts(m, ",dctag_name");
++	if (mp->m_dctag_bits && mp->m_dctag_leaf_en)
++		seq_puts(m, ",dctag_leaf");
++#endif
++
+ 	if (xfs_has_allocsize(mp))
+ 		seq_printf(m, ",allocsize=%dk",
+ 			   (1 << mp->m_allocsize_log) >> 10);
+@@ -1411,6 +1428,17 @@ xfs_fs_parse_param(
+ 	case Opt_nodiscard:
+ 		parsing_mp->m_features &= ~XFS_FEAT_DISCARD;
+ 		return 0;
++#ifdef CONFIG_XFS_DCTAG
++	case Opt_dctag:
++		parsing_mp->m_dctag_req = true;
++		return 0;
++	case Opt_dctag_name:
++		parsing_mp->m_dctag_name_en = true;
++		return 0;
++	case Opt_dctag_leaf:
++		parsing_mp->m_dctag_leaf_en = true;
++		return 0;
++#endif
+ #ifdef CONFIG_FS_DAX
+ 	case Opt_dax:
+ 		xfs_mount_set_dax_mode(parsing_mp, XFS_DAX_ALWAYS);
+diff --git a/xfs_symlink.c b/xfs_symlink.c
+index 4252b07..59d9e6c 100644
+--- a/xfs_symlink.c
++++ b/xfs_symlink.c
+@@ -27,6 +27,7 @@
+ #include "xfs_symlink_remote.h"
+ #include "xfs_parent.h"
+ #include "xfs_defer.h"
++#include "xfs_dctag.h"
+ 
+ int
+ xfs_readlink(
+@@ -171,6 +172,9 @@ xfs_symlink(
+ 	if (error)
+ 		goto out_trans_cancel;
+ 
++	/* A remote target is stamped from this inode before ->symlink() captures. */
++	xfs_dctag_capture(du.ip, dp, link_name->name, link_name->len);
++
+ 	/*
+ 	 * Now we join the directory inode to the transaction.  We do not do it
+ 	 * earlier because xfs_dir_ialloc might commit the previous transaction

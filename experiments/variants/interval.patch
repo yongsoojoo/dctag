@@ -1,0 +1,530 @@
+--- a/kernel/nvmevirt-dctag/conv_ftl.c
++++ b/kernel/nvmevirt-dctag/conv_ftl.c
+@@ -182,26 +182,15 @@
+  * reclamation trigger, activity as the sole victim key, and "no slot pressure
+  * => a promoted tag keeps its PU" are the design of Section 3.4 of the paper.
+  *
+- * The two guards are absolute thresholds, independent of p_open: slot
+- * allocation among promoted tags is by share order (below), so the gate's
+- * only job is to keep thin continuous streams (journal, metadata: < 1 per
+- * mille) from taking a slot, and the margin's only job is to stop equal-rate
+- * cohorts from evicting each other in a cycle.  Both are set from a sweep
+- * (gate 25..500 per mille x margin 1..8, RocksDB db_bench /
+- * mixgraph / Kafka, P 2..9, order-permutation envelope on the scarce cells):
+- * at P >= cohorts every gate in 25..250 and every margin in 1..8 gives the
+- * same result; below the cohort count margin 1 thrashes and a gate at or
+- * above the smallest cohort's share (Kafka, 8 x 124 per mille) delays
+- * promotion.  75 sits well below any cohort seen and two decades above the
+- * background streams.  The gate is not tied to 1/p_open: the design has no
+- * such coupling.
++ * The coordinates below are module parameters, so each can be set at load
++ * time without a rebuild.
+  * pu_share_promote_pm > 1000 is unreachable by construction and is the
+  * conservative lower bound (no promotion => one arrival-order log == vanilla).
+  */
+-static int pu_share_promote_pm = 75;
++static int pu_share_promote_pm = 125;
+ module_param(pu_share_promote_pm, int, 0444);
+ MODULE_PARM_DESC(pu_share_promote_pm,
+-		 "promotion gate: per-mille of host writes a tag must hold to be promoted (absolute, independent of p_open; default 75); >1000 disables promotion");
++		 "promotion gate: per-mille of host writes a tag must hold (125 = 1/8 = 1/p_open); >1000 disables promotion");
+ 
+ static int pu_ewma_lambda_shift = 2;
+ module_param(pu_ewma_lambda_shift, int, 0444);
+@@ -397,15 +386,182 @@
+  * vanilla arm exactly.
+  */
+ 
+-/* GC batch hysteresis, identical on both arms (a sensitivity knob).
+- * The trigger stays at gc_thres_lines_high; once triggered, GC continues as a
+- * batch until free lines exceed gc_thres_lines + gc_hyst_extra.  0 = stock
+- * NVMeVirt: one reclaim per trigger.  The pacing-sensitivity numbers of the
+- * evaluation use this knob. */
++/* ---------------- SepBIT-lite: the inference peer arm (FAST'22) ----------
++ *
++ * A re-implementation of SepBIT (Wang et al., FAST'22, Algorithm 1) on this
++ * very FTL, so the comparison never places a published WAF beside ours: both
++ * arms share the victim selector (min-valid greedy), the GC cadence (vanilla
++ * write-credit controller), the line pool and every counter.  Only the choice
++ * of destination differs, which is exactly the quantity under test.
++ *
++ * Stock semantics, deliberately:
++ *   - 6 classes.  C1/C2 take user writes (short/long inferred lifespan),
++ *     C3..C6 take GC copies (C3 = came from C1; C4..C6 by age).
++ *   - the lifespan of the block this write invalidates estimates the lifespan
++ *     of the write itself; a write that maps nothing is treated as infinite.
++ *   - `l` is the mean lifespan of the last 16 reclaimed C1 lines, +inf until
++ *     the first window closes.  Age thresholds are 4l and 16l.
++ *   - GC never advances the clock and never updates a block's last USER write
++ *     time; both are defined over user writes alone.
++ *
++ * One deliberate departure, and it favours the peer: the paper keeps a FIFO
++ * of recent LBAs to bound DRAM, which is an approximation of the rule it
++ * states.  We keep the exact last-user-write time per logical page (8 B/page,
++ * 134 MiB at PC 64 GiB -- free in a userspace replay), so the arm is the
++ * inference ceiling rather than one implementation's memory budget.  Report
++ * it as "exact last-write-time, no FIFO approximation".
++ *
++ * dctag_w and sepbit are mutually exclusive (conv_sepbit_check): the PU
++ * machinery would layer promotion and eviction on top of SepBIT's classes and
++ * the gap would no longer be attributable.
++ */
++#define SB_NR_CLS	6	/* C1..C6 */
++#define SB_CLS_NONE	(-1)	/* conv/PU write pointers: no class bookkeeping */
++#define SB_ELL_INF	(~0ULL)
++#define SB_LWT_NEVER	(~0ULL)
++#define SB_NC_WINDOW	16	/* paper's nc */
++
++static int sepbit;
++module_param(sepbit, int, 0444);
++MODULE_PARM_DESC(sepbit,
++		 "SepBIT-lite placement arm (FAST'22, 6 classes); requires dctag_w=0");
++
++/*
++ * Free lines withheld from the workload so a reclaim can always place its
++ * copies.  The bound is structural, not a tuning choice: one pass writes at
++ * most the victim's valid count, which is at most one line, so at most one
++ * line can fill in each of the four GC classes before the victim is returned
++ * (a fifth seal would need a class to take a whole line MORE than the pass
++ * has pages).  Four destinations, plus one, is exactly the rule the tagged
++ * path already applies -- pu_gc_reserve() is nr_temps * (gc_dest_max + 1),
++ * which is where vanilla's own "host write, gc" 2 comes from.
++ *
++ * 3, the free-line term dctag reserves, is one short: the d60 replay runs
++ * the pool to zero and get_next_free_line() returns NULL mid-pass ("No free
++ * line left in VIRT").  16 completes the same replay, which is what
++ * separates a transient inside one reclaim from a device that cannot hold
++ * the live set.
++ */
++/* GC batch hysteresis, identical on every arm (a sensitivity knob, so the
++ * SepBIT arm can be read at k > 0 as well).  The
++ * trigger stays at gc_thres_lines_high; once triggered, GC continues as a batch
++ * until free lines exceed gc_thres_lines + gc_hyst_extra.  0 = stock. */
+ static int gc_hyst_extra;
+ module_param(gc_hyst_extra, int, 0444);
+ MODULE_PARM_DESC(gc_hyst_extra, "GC batch hysteresis in free lines above gc_thres_lines (0 = stock)");
+ 
++static int sepbit_gc_free_thres = 5;
++module_param(sepbit_gc_free_thres, int, 0444);
++MODULE_PARM_DESC(sepbit_gc_free_thres,
++		 "SepBIT arm: free lines withheld as the GC trigger watermark (default 5 = 4 GC classes + 1)");
++
++static uint64_t *sb_lwt;	/* [tt_logical_pgs] last USER write time, SB_LWT_NEVER = none */
++static uint8_t *sb_line_cls;	/* [tt_lines] class that wrote this line */
++static uint64_t *sb_line_birth;	/* [tt_lines] sb_t when the line was installed */
++static struct write_pointer sb_wp[SB_NR_CLS];
++static uint64_t sb_t;		/* monotonic: +1 per user-written page */
++static uint64_t sb_ell = SB_ELL_INF;
++static uint64_t sb_ltot;
++static uint32_t sb_nc;
++static uint64_t sb_ell_updates;
++static uint64_t sb_cls_pgs[SB_NR_CLS];
++static uint64_t sb_cls_seals[SB_NR_CLS];
++
++/* a write pointer just took a fresh line: record who owns it and when */
++static inline void sb_line_install(int line_id, int cls)
++{
++	if (!sepbit || cls == SB_CLS_NONE)
++		return;
++	sb_line_cls[line_id] = (uint8_t)cls;
++	sb_line_birth[line_id] = sb_t;
++	sb_cls_seals[cls]++;
++}
++
++/* Algorithm 1, UserWrite: the lifespan of the block being invalidated
++ * estimates this write's own.  A write that maps nothing is a new write and
++ * is assumed long-lived (Class 2). */
++static inline int sb_user_class(uint64_t lpn, bool was_mapped)
++{
++	uint64_t v;
++
++	if (!was_mapped || sb_lwt[lpn] == SB_LWT_NEVER)
++		return 1;
++	v = sb_t - sb_lwt[lpn];
++	return (v < sb_ell) ? 0 : 1;
++}
++
++/* Algorithm 1, GCWrite: copies out of Class 1 go to Class 3; the rest are
++ * split by age, which estimates the residual lifespan. */
++static inline int sb_gc_class(uint64_t lpn, int src_line)
++{
++	uint64_t g;
++
++	if (sb_line_cls[src_line] == 0)
++		return 2;
++	NVMEV_ASSERT(sb_lwt[lpn] != SB_LWT_NEVER);
++	g = sb_t - sb_lwt[lpn];
++	/* l is +inf until the first window closes: every copy is then "young" */
++	if (sb_ell == SB_ELL_INF || g < 4 * sb_ell)
++		return 3;
++	if (g < 16 * sb_ell)
++		return 4;
++	return 5;
++}
++
++/* Algorithm 1, GarbageCollect: l tracks the mean lifespan of reclaimed
++ * Class 1 lines over a fixed window. */
++static void sb_gc_observe_victim(const struct line *victim)
++{
++	if (!sepbit || sb_line_cls[victim->id] != 0)
++		return;
++	sb_nc++;
++	sb_ltot += sb_t - sb_line_birth[victim->id];
++	if (sb_nc == SB_NC_WINDOW) {
++		sb_ell = sb_ltot / SB_NC_WINDOW;
++		sb_nc = 0;
++		sb_ltot = 0;
++		sb_ell_updates++;
++	}
++}
++
++/*
++ * SepBIT arm gate.  Runs unconditionally (unlike conv_tag_check, which only
++ * guards the tagged path) because the failure it prevents -- sepbit silently
++ * layered on the PU machinery -- would still produce a number.
++ */
++int conv_sepbit_check(void)
++{
++	int bad = 0;
++
++	if (!sepbit)
++		return 0;
++	if (sepbit != 1) {
++		NVMEV_ERROR("[sepbit]: must be 0 or 1 (got %d)\n", sepbit);
++		bad = 1;
++	}
++	if (nvmev_dctag_w) {
++		NVMEV_ERROR("[sepbit]: mutually exclusive with dctag_w=%u -- the PU "
++			    "machinery would layer promotion on SepBIT's classes\n",
++			    nvmev_dctag_w);
++		bad = 1;
++	}
++	if (SSD_PARTITIONS != 1) {
++		NVMEV_ERROR("[sepbit]: needs SSD_PARTITIONS==1 (built with %d)\n",
++			    SSD_PARTITIONS);
++		bad = 1;
++	}
++	if (NS_SSD_TYPE_0 != SSD_TYPE_CONV) {
++		NVMEV_ERROR("[sepbit]: only the conventional FTL has the class path\n");
++		bad = 1;
++	}
++	if (sepbit_gc_free_thres < 1) {
++		NVMEV_ERROR("[sepbit]: sepbit_gc_free_thres must be >= 1 (got %d)\n",
++			    sepbit_gc_free_thres);
++		bad = 1;
++	}
++	return bad ? -EINVAL : 0;
++}
++
+ /* Free lines the host allocator may never consume, held so a GC pass can always
+  * open its destinations and relocate a victim's valid pages BEFORE that victim
+  * is erased.  Derived from the live counts. */
+@@ -950,9 +1106,16 @@
+ 	return NULL;
+ }
+ 
+-static void prepare_write_pointer(struct conv_ftl *conv_ftl, uint32_t io_type)
++/*
++ * The three write-pointer primitives are parameterised by the pointer itself
++ * (and, for the SepBIT arm, by the class that owns it) so that a second set of
++ * pointers can exist without duplicating the machinery.  The io_type wrappers
++ * below are what every pre-existing caller uses, and they are behaviour-
++ * identical: cls = SB_CLS_NONE makes the bookkeeping a no-op.
++ */
++static void prepare_write_pointer_at(struct conv_ftl *conv_ftl, struct write_pointer *wp,
++				     int cls)
+ {
+-	struct write_pointer *wp = __get_wp(conv_ftl, io_type);
+ 	struct line *curline = get_next_free_line(conv_ftl);
+ 
+ 	NVMEV_ASSERT(wp);
+@@ -967,13 +1130,19 @@
+ 		.blk = curline->id,
+ 		.pl = 0,
+ 	};
++	sb_line_install(curline->id, cls);
+ }
+ 
+-static void advance_write_pointer(struct conv_ftl *conv_ftl, uint32_t io_type)
++static void prepare_write_pointer(struct conv_ftl *conv_ftl, uint32_t io_type)
++{
++	prepare_write_pointer_at(conv_ftl, __get_wp(conv_ftl, io_type), SB_CLS_NONE);
++}
++
++static void advance_write_pointer_at(struct conv_ftl *conv_ftl, struct write_pointer *wpp,
++				     uint32_t io_type, int cls)
+ {
+ 	struct ssdparams *spp = &conv_ftl->ssd->sp;
+ 	struct line_mgmt *lm = &conv_ftl->lm;
+-	struct write_pointer *wpp = __get_wp(conv_ftl, io_type);
+ 
+ 	NVMEV_DEBUG_VERBOSE("current wpp: ch:%d, lun:%d, pl:%d, blk:%d, pg:%d\n",
+ 			wpp->ch, wpp->lun, wpp->pl, wpp->blk, wpp->pg);
+@@ -1029,6 +1198,7 @@
+ 	check_addr(wpp->blk, spp->blks_per_pl);
+ 	wpp->curline = get_next_free_line(conv_ftl);
+ 	NVMEV_DEBUG_VERBOSE("wpp: got new clean line %d\n", wpp->curline->id);
++	sb_line_install(wpp->curline->id, cls);
+ 
+ 	wpp->blk = wpp->curline->id;
+ 	check_addr(wpp->blk, spp->blks_per_pl);
+@@ -1044,10 +1214,14 @@
+ 			wpp->ch, wpp->lun, wpp->pl, wpp->blk, wpp->pg, wpp->curline->id);
+ }
+ 
+-static struct ppa get_new_page(struct conv_ftl *conv_ftl, uint32_t io_type)
++static void advance_write_pointer(struct conv_ftl *conv_ftl, uint32_t io_type)
++{
++	advance_write_pointer_at(conv_ftl, __get_wp(conv_ftl, io_type), io_type, SB_CLS_NONE);
++}
++
++static struct ppa get_new_page_at(struct write_pointer *wp)
+ {
+ 	struct ppa ppa;
+-	struct write_pointer *wp = __get_wp(conv_ftl, io_type);
+ 
+ 	ppa.ppa = 0;
+ 	ppa.g.ch = wp->ch;
+@@ -1061,6 +1235,56 @@
+ 	return ppa;
+ }
+ 
++static struct ppa get_new_page(struct conv_ftl *conv_ftl, uint32_t io_type)
++{
++	return get_new_page_at(__get_wp(conv_ftl, io_type));
++}
++
++/* ---- SepBIT arm: allocation and teardown of the class-side state ---- */
++static bool sb_init(struct conv_ftl *conv_ftl)
++{
++	struct ssdparams *spp = &conv_ftl->ssd->sp;
++	int c;
++
++	sb_lwt = vmalloc(sizeof(uint64_t) * spp->tt_logical_pgs);
++	sb_line_cls = vmalloc(spp->tt_lines);
++	sb_line_birth = vmalloc(sizeof(uint64_t) * spp->tt_lines);
++	if (!sb_lwt || !sb_line_cls || !sb_line_birth) {
++		NVMEV_ERROR("[sepbit]: out of memory for the class-side state\n");
++		return false;
++	}
++	/* 0xFF fill = SB_LWT_NEVER per entry; no page has a user write yet */
++	memset(sb_lwt, 0xFF, sizeof(uint64_t) * spp->tt_logical_pgs);
++	memset(sb_line_cls, 0xFF, spp->tt_lines);
++	memset(sb_line_birth, 0, sizeof(uint64_t) * spp->tt_lines);
++	sb_t = 0;
++	sb_ell = SB_ELL_INF;
++	sb_ltot = 0;
++	sb_nc = 0;
++	sb_ell_updates = 0;
++	memset(sb_cls_pgs, 0, sizeof(sb_cls_pgs));
++	memset(sb_cls_seals, 0, sizeof(sb_cls_seals));
++
++	for (c = 0; c < SB_NR_CLS; c++)
++		prepare_write_pointer_at(conv_ftl, &sb_wp[c], c);
++
++	NVMEV_INFO("[sepbit]: %d classes armed, gc watermark %d free lines\n",
++		   SB_NR_CLS, sepbit_gc_free_thres);
++	return true;
++}
++
++static void sb_fini(void)
++{
++	if (!sepbit)
++		return;
++	vfree(sb_lwt);
++	sb_lwt = NULL;
++	vfree(sb_line_cls);
++	sb_line_cls = NULL;
++	vfree(sb_line_birth);
++	sb_line_birth = NULL;
++}
++
+ static void init_maptbl(struct conv_ftl *conv_ftl)
+ {
+ 	uint64_t i;
+@@ -1121,7 +1345,14 @@
+ 	/* initialize write pointer, this is how we allocate new pages for writes.
+ 	 * dctag mode allocates lines through the PU pool instead; taking two
+ 	 * lines here would strand them (the wp/gc_wp are unused on that path). */
+-	if (!nvmev_dctag_w) {
++	if (nvmev_dctag_w) {
++		/* lines come from the PU pool instead */
++	} else if (sepbit) {
++		bool ok = sb_init(conv_ftl);
++
++		NVMEV_ASSERT(ok);
++		(void)ok;
++	} else {
+ 		prepare_write_pointer(conv_ftl, USER_IO);
+ 		prepare_write_pointer(conv_ftl, GC_IO);
+ 	}
+@@ -1142,6 +1373,7 @@
+ 
+ static void conv_remove_ftl(struct conv_ftl *conv_ftl)
+ {
++	sb_fini();
+ 	remove_pu_mgmt(conv_ftl);
+ 	remove_lines(conv_ftl);
+ 	remove_rmap(conv_ftl);
+@@ -1153,6 +1385,12 @@
+ 	cpp->op_area_pcent = OP_AREA_PERCENT;
+ 	cpp->gc_thres_lines = 2; /* Need only two lines.(host write, gc)*/
+ 	cpp->gc_thres_lines_high = 2; /* Need only two lines.(host write, gc)*/
++	if (sepbit) {
++		/* six open lines rather than two, and one pass can seal in more
++		 * than one GC class before the victim comes back */
++		cpp->gc_thres_lines = sepbit_gc_free_thres;
++		cpp->gc_thres_lines_high = sepbit_gc_free_thres;
++	}
+ 	cpp->enable_gc_delay = 1;
+ 	cpp->pba_pcent = (int)((1 + cpp->op_area_pcent) * 100);
+ }
+@@ -1325,6 +1563,25 @@
+ 		   cstats.resgate_calls, cstats.resgate_iters, cstats.resgate_iters_max,
+ 		   cstats.resgate_ns / 1000000, cstats.resgate_ns_max / 1000000);
+ 
++	if (sepbit) {
++		int c;
++
++		seq_printf(m, "sepbit: 1 classes=%d gc_free_thres=%d\n",
++			   SB_NR_CLS, sepbit_gc_free_thres);
++		seq_printf(m, "sb_t: %llu\n", sb_t);
++		if (sb_ell == SB_ELL_INF)
++			seq_printf(m, "sb_ell: inf updates %llu\n", sb_ell_updates);
++		else
++			seq_printf(m, "sb_ell: %llu updates %llu\n", sb_ell, sb_ell_updates);
++		seq_printf(m, "sb_cls_pgs:");
++		for (c = 0; c < SB_NR_CLS; c++)
++			seq_printf(m, " %llu", sb_cls_pgs[c]);
++		seq_printf(m, "\nsb_cls_lines:");
++		for (c = 0; c < SB_NR_CLS; c++)
++			seq_printf(m, " %llu", sb_cls_seals[c]);
++		seq_printf(m, "\n");
++	}
++
+ 	if (nvmev_dctag_w) {
+ 		int t;
+ 
+@@ -1379,10 +1636,8 @@
+ 			   nvmev_dctag_w, cstats.tag_pgs_total,
+ 			   cstats.tag_pgs_meta, cstats.tag_pgs_data);
+ 		/* Host cross-check: FIEMAP physical >> W must give the same
+-		 * distribution.  Bucket 255 is the top of the advertised
+-		 * namespace, which the filesystem never composes; formatting
+-		 * tools write there when they verify the device size (mkfs.xfs:
+-		 * 32 pages), so a count beyond that is a contract violation. */
++		 * distribution.  A nonzero bucket 255 is by definition a
++		 * contract violation (0xFF is reserved). */
+ 		seq_printf(m, "tag_hist:");
+ 		for (t = 0; t < (int)ARRAY_SIZE(cstats.tag_hist); t++)
+ 			if (cstats.tag_hist[t])
+@@ -2085,6 +2340,17 @@
+ 			 * advance_write_pointer(GC_IO) does exactly this */
+ 			pu_gc_dest_hold(conv_ftl, temp);
+ 		}
++	} else if (sepbit) {
++		/* Algorithm 1, GCWrite.  The clock and the per-page last-user-
++		 * write time are NOT touched: both are defined over user writes. */
++		int cls = sb_gc_class(lpn, old_ppa->g.blk);
++
++		new_ppa = get_new_page_at(&sb_wp[cls]);
++		set_maptbl_ent(conv_ftl, lpn, &new_ppa);
++		set_rmap_ent(conv_ftl, lpn, &new_ppa);
++		mark_page_valid(conv_ftl, &new_ppa);
++		advance_write_pointer_at(conv_ftl, &sb_wp[cls], GC_IO, cls);
++		sb_cls_pgs[cls]++;
+ 	} else {
+ 		new_ppa = get_new_page(conv_ftl, GC_IO);
+ 		/* update maptbl */
+@@ -2306,6 +2572,9 @@
+ 	}
+ 
+ 	cstats.gc_execs++;
++	/* Algorithm 1 lines 4-9: l is refreshed from the reclaimed Class 1
++	 * lines BEFORE this pass places its copies, as in the paper. */
++	sb_gc_observe_victim(victim_line);
+ 	/* [instrumentation] kind 0: the victim, and the pool head it beat */
+ 	if (ftlsim_evt) {
+ 		struct line *ru = pqueue_peek(conv_ftl->lm.victim_line_pq);
+@@ -2369,6 +2638,7 @@
+ {
+ 	if (should_gc_high(conv_ftl)) {
+ 		uint64_t t0 = ktime_get_ns();
++
+ 		int guard = 64;
+ 
+ 		NVMEV_DEBUG_VERBOSE("should_gc_high passed");
+@@ -3873,6 +4143,20 @@
+ 				 * host_wr 16,785,360 vs 16,777,152). */
+ 				pu_line_hold_refill(conv_ftl);
+ 			}
++		} else if (sepbit) {
++			/* Algorithm 1, UserWrite: classify on the lifespan of
++			 * the block this write just invalidated, THEN stamp and
++			 * advance the clock. */
++			int cls = sb_user_class(local_lpn, was_mapped);
++
++			ppa = get_new_page_at(&sb_wp[cls]);
++			set_maptbl_ent(conv_ftl, local_lpn, &ppa);
++			set_rmap_ent(conv_ftl, local_lpn, &ppa);
++			mark_page_valid(conv_ftl, &ppa);
++			advance_write_pointer_at(conv_ftl, &sb_wp[cls], USER_IO, cls);
++			sb_lwt[local_lpn] = sb_t;
++			sb_t++;
++			sb_cls_pgs[cls]++;
+ 		} else {
+ 			ppa = get_new_page(conv_ftl, USER_IO);
+ 			/* update maptbl */
+--- a/kernel/nvmevirt-dctag/conv_ftl.h
++++ b/kernel/nvmevirt-dctag/conv_ftl.h
+@@ -69,8 +69,7 @@
+ 	uint8_t *tag_map; /* dctag per physical page, OOB alongside the rmap:
+ 			   * the L2P key is tag-stripped, so this is the only
+ 			   * way a GC copy can recover the identity it was
+-			   * written under.  0xff = never written (debugging
+-			   * aid only; page status is authoritative). */
++			   * written under.  0xff = untagged. */
+ 	struct write_pointer wp;
+ 	struct write_pointer gc_wp;
+ 	struct line_mgmt lm;
+@@ -99,6 +98,7 @@
+  * logged every violation) when dctag_w is set but a policy knob contradicts
+  * it.  The address-space half is in main.c. */
+ int conv_tag_check(void);
++int conv_sepbit_check(void);
+ 
+ /* the realized gc_affinity mode, so main.c can reject a non-dctag load that
+  * sets it (an inert knob would be recorded as an arm that never ran) */
+--- a/kernel/nvmevirt-dctag/main.c
++++ b/kernel/nvmevirt-dctag/main.c
+@@ -395,6 +395,12 @@
+ 			(1ULL << (nvmev_dctag_w + (CAPADV_PAGE_SHIFT - LBA_BITS))) - 1;
+ 	}
+ 
++	/* SepBIT arm gate: runs whether or not the tag path is on, because the
++	 * misconfiguration it catches (sepbit layered on the PU machinery) would
++	 * still produce a number. */
++	if (conv_sepbit_check())
++		return -EINVAL;
++
+ 	if (!nvmev_dctag_w && conv_gc_affinity_mode()) {
+ 		/* the tag_map is fed by the in-band tag; without it, the knob
+ 		 * would run as a silent no-op arm. */
+--- a/tools/ftlsim/main.c
++++ b/tools/ftlsim/main.c
+@@ -67,6 +67,7 @@
+ bool conv_proc_nvme_io_cmd(struct nvmev_ns *ns, struct nvmev_request *req,
+ 			   struct nvmev_result *ret);
+ int conv_tag_check(void);
++int conv_sepbit_check(void);
+ int conv_gc_affinity_mode(void);
+ /* AS/LC/PC are module_param_cb in the kernel main.c; the driver supplies them */
+ int CAPADV_INIT(uint64_t as_bytes, uint64_t lc_bytes, uint64_t pool_bytes,
+@@ -279,6 +280,7 @@
+ 		nvmev_dctag_pg_mask = (1ULL << nvmev_dctag_w) - 1;
+ 		nvmev_dctag_sec_mask = (1ULL << (nvmev_dctag_w + 3)) - 1;
+ 	}
++	if (conv_sepbit_check()) return 1;
+ 	if (!nvmev_dctag_w && conv_gc_affinity_mode()) {
+ 		fprintf(stderr, "ftlsim: gc affinity needs the in-band tag (dctag_w)\n");
+ 		return 1;

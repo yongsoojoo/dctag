@@ -1,0 +1,16 @@
+\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+workload & $P$ & $W_{\mathrm{van}}$ & $W_{\mathrm{dctag}}$ & \dctag{} & interval & class \\
+ & & & & $R$ (\%) & $R$ (\%) & $R$ (\%) \\
+\midrule
+Kafka & 9 & 1.500 & 1.001 & 99.9 & 4.1 & -2.8 \\
+RocksDB fill & 6 & 3.111 & 2.466 & 30.6 & 24.9 & -0.0 \\
+RocksDB mix & 6 & 1.131 & 1.046 & 65.0 & 32.9 & 0.1 \\
+single file & 2 & 1.886 & 1.911 & -2.9 & 44.3 & -2.9 \\
+\midrule
+varmail, one dir.$^\dagger$ & 4 & 2.168 & 1.962 & 17.6 & 19.8 & 18.7 \\
+varmail, two classes$^\dagger$ & 4 & 2.257 & 1.793 & 36.9 & 29.0 & 19.9 \\
+\bottomrule
+\end{tabular}

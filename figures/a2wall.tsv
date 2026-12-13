@@ -1,0 +1,45 @@
+# Host-side wall cost of the channel, per rep, from the a2wall.sh runs.tsv of the
+#   ram and ssd backings (kernel/xfs-dctag/a2wall.sh)
+# (n=5 per arm per workload per backing, ABAB, fresh mkfs, log pinned 32768, nodiscard).
+# Columns: backing workload rep arm wall_s cpu_busy_s
+backing	workload	rep	arm	wall_s	cpu_busy_s
+ram	data	1	armed	14.39	20.87
+ram	data	1	vanilla	12.93	18.69
+ram	data	2	armed	14.40	20.67
+ram	data	2	vanilla	14.01	20.25
+ram	data	3	armed	14.59	20.80
+ram	data	3	vanilla	15.07	21.58
+ram	data	4	armed	12.86	18.95
+ram	data	4	vanilla	13.97	20.42
+ram	data	5	armed	13.68	19.79
+ram	data	5	vanilla	13.66	20.19
+ram	meta	1	armed	24.32	34.93
+ram	meta	1	vanilla	24.27	34.63
+ram	meta	2	armed	24.74	36.09
+ram	meta	2	vanilla	24.02	34.72
+ram	meta	3	armed	24.93	36.23
+ram	meta	3	vanilla	23.91	34.78
+ram	meta	4	armed	24.98	36.69
+ram	meta	4	vanilla	24.35	34.95
+ram	meta	5	armed	24.79	36.22
+ram	meta	5	vanilla	24.08	34.74
+ssd	data	1	armed	50.09	68.16
+ssd	data	1	vanilla	52.74	74.10
+ssd	data	2	armed	49.67	71.15
+ssd	data	2	vanilla	51.97	73.31
+ssd	data	3	armed	52.28	74.84
+ssd	data	3	vanilla	53.16	74.60
+ssd	data	4	armed	50.95	68.92
+ssd	data	4	vanilla	51.20	71.23
+ssd	data	5	armed	52.10	70.35
+ssd	data	5	vanilla	49.99	68.25
+ssd	meta	1	armed	35.33	52.14
+ssd	meta	1	vanilla	36.18	50.53
+ssd	meta	2	armed	34.70	51.32
+ssd	meta	2	vanilla	35.49	51.01
+ssd	meta	3	armed	34.04	49.14
+ssd	meta	3	vanilla	35.76	51.29
+ssd	meta	4	armed	35.05	52.25
+ssd	meta	4	vanilla	35.46	50.71
+ssd	meta	5	armed	35.32	52.04
+ssd	meta	5	vanilla	35.98	54.20

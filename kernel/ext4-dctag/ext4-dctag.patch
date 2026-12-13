@@ -1,0 +1,2258 @@
+diff --git a/fs/buffer.c b/fs/buffer.c
+index cc8452f6025167630bfe42d8f6652c74adfbdedd..a4097548ba8c9e088d9f8d4ec57f09981495dd7b 100644
+--- a/fs/buffer.c
++++ b/fs/buffer.c
+@@ -2795,7 +2795,8 @@ static void submit_bh_wbc(blk_opf_t opf, struct buffer_head *bh,
+ 
+ 	fscrypt_set_bio_crypt_ctx_bh(bio, bh, GFP_NOIO);
+ 
+-	bio->bi_iter.bi_sector = bh->b_blocknr * (bh->b_size >> 9);
++	bio->bi_iter.bi_sector =
++		buffer_dctag_blocknr(bh, op) * (bh->b_size >> 9);
+ 	bio->bi_write_hint = write_hint;
+ 
+ 	bio_add_folio_nofail(bio, bh->b_folio, bh->b_size, bh_offset(bh));
+diff --git a/fs/ext4/Kconfig b/fs/ext4/Kconfig
+index c9ca41d91a6c1626b111ccb483d9feff216dcd0f..4ef7fc6c05869b200e180b6d2037791dee45ae93 100644
+--- a/fs/ext4/Kconfig
++++ b/fs/ext4/Kconfig
+@@ -101,6 +101,23 @@ config EXT4_DEBUG
+ 	  If you select Y here, then you will be able to turn on debugging
+ 	  using dynamic debug control for mb_debug() / ext_debug() msgs.
+ 
++config EXT4_DCTAG
++	bool "Ext4 death-cohort tagging research support"
++	depends on EXT4_FS
++	help
++	  Build the experimental ext4 side of the DCTAG address channel.  The
++	  channel stores an eight-bit placement class above the negotiated
++	  filesystem block key and sends that composed address to a matching
++	  block device.
++
++	  This is research code for a deliberately restricted ext4 profile,
++	  not a general on-disk ext4 feature.  Tagged filesystems require the
++	  matching mount option and are not understood by unmodified tools.
++
++	  The V1 patch is limited to the project-test profile and rejects ext4
++	  features and operations whose tagged paths are not implemented.
++	  If unsure, say N.
++
+ config EXT4_KUNIT_TESTS
+ 	tristate "KUnit tests for ext4" if !KUNIT_ALL_TESTS
+ 	depends on EXT4_FS && KUNIT
+diff --git a/fs/ext4/Makefile b/fs/ext4/Makefile
+index 72206a2926765feba6fc59332ffeca7c03c8677b..247f5d2a70db140650068b7d01e70f1b6d9bef75 100644
+--- a/fs/ext4/Makefile
++++ b/fs/ext4/Makefile
+@@ -14,6 +14,7 @@ ext4-y	:= balloc.o bitmap.o block_validity.o dir.o ext4_jbd2.o extents.o \
+ 
+ ext4-$(CONFIG_EXT4_FS_POSIX_ACL)	+= acl.o
+ ext4-$(CONFIG_EXT4_FS_SECURITY)		+= xattr_security.o
++ext4-$(CONFIG_EXT4_DCTAG)		+= dctag.o
+ ext4-inode-test-objs			+= inode-test.o
+ obj-$(CONFIG_EXT4_KUNIT_TESTS)		+= ext4-inode-test.o
+ ext4-$(CONFIG_FS_VERITY)		+= verity.o
+diff --git a/fs/ext4/balloc.c b/fs/ext4/balloc.c
+index 8042ad87380897138d589d448e9c6a9f4a6d474a..a6fddc573cebafdb574fc144f8ae1390a729436c 100644
+--- a/fs/ext4/balloc.c
++++ b/fs/ext4/balloc.c
+@@ -19,6 +19,7 @@
+ #include <linux/buffer_head.h>
+ #include "ext4.h"
+ #include "ext4_jbd2.h"
++#include "dctag.h"
+ #include "mballoc.h"
+ 
+ #include <trace/events/ext4.h>
+@@ -492,6 +493,9 @@ ext4_read_block_bitmap_nowait(struct super_block *sb, ext4_group_t block_group,
+ 			     block_group, bitmap_blk);
+ 		return ERR_PTR(-ENOMEM);
+ 	}
++	set_buffer_dctag(bh,
++			 ext4_dctag_armed(sb) ? EXT4_DCTAG_META_DYN : 0,
++			  ext4_dctag_w(sb));
+ 
+ 	if (ignore_locked && buffer_locked(bh)) {
+ 		/* buffer under IO already, return if called for prefetching */
+@@ -1000,4 +1004,3 @@ ext4_fsblk_t ext4_inode_to_goal_block(struct inode *inode)
+ 			((last_block - bg_start) / 16);
+ 	return bg_start + colour;
+ }
+-
+diff --git a/fs/ext4/dctag.c b/fs/ext4/dctag.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..e7833f73f9a7b21b37f5bf621b35bb7c98977655
+--- /dev/null
++++ b/fs/ext4/dctag.c
+@@ -0,0 +1,159 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * DCTAG V1 research port for ext4.
++ *
++ * The on-disk and wire address is [tag:8][key:W], but ordinary ext4 block
++ * numbers remain keys.  The tag is persisted in ordinary file-data extents,
++ * propagated in private sidecars, and composed only at data/JBD2 write submit.
++ * ext4_dctag_prepare_mount() arms only after the complete V1 profile and
++ * address-width admission checks have passed.
++ */
++
++#include <linux/blkdev.h>
++#include <linux/log2.h>
++#include <linux/sizes.h>
++
++#include "ext4.h"
++#include "dctag.h"
++
++static int ext4_dctag_reject(struct super_block *sb, const char *reason)
++{
++	ext4_msg(sb, KERN_ERR, "DCTAG: unsupported V1 profile: %s", reason);
++	return -EOPNOTSUPP;
++}
++
++int ext4_dctag_prepare_mount(struct super_block *sb, bool name_en,
++			     bool leaf_en, bool external_journal)
++{
++	struct ext4_sb_info *sbi = EXT4_SB(sb);
++	struct ext4_super_block *es = sbi->s_es;
++	ext4_fsblk_t fs_blocks = ext4_blocks_count(es);
++	sector_t sectors = bdev_nr_sectors(sb->s_bdev);
++	unsigned int blkbb_log;
++	unsigned int total;
++	unsigned int fs_w;
++	unsigned int w;
++
++	if (sb->s_blocksize != SZ_4K)
++		return ext4_dctag_reject(sb, "block size is not 4 KiB");
++	if (!ext4_has_feature_extents(sb))
++		return ext4_dctag_reject(sb, "extent feature is disabled");
++	if (ext4_has_feature_bigalloc(sb))
++		return ext4_dctag_reject(sb, "bigalloc is enabled");
++	if (ext4_has_feature_mmp(sb))
++		return ext4_dctag_reject(sb, "MMP is enabled");
++	if (ext4_has_feature_fast_commit(sb) ||
++	    test_opt2(sb, JOURNAL_FAST_COMMIT))
++		return ext4_dctag_reject(sb, "fast commit is enabled");
++	if (ext4_has_feature_inline_data(sb))
++		return ext4_dctag_reject(sb, "inline data is enabled");
++	if (ext4_has_feature_encrypt(sb))
++		return ext4_dctag_reject(sb, "encryption is enabled");
++	if (ext4_has_feature_verity(sb))
++		return ext4_dctag_reject(sb, "verity is enabled");
++	if (test_opt(sb, DAX_ALWAYS) || test_opt2(sb, DAX_INODE))
++		return ext4_dctag_reject(sb, "DAX is enabled");
++	if (!ext4_has_feature_journal(sb) || test_opt(sb, NOLOAD))
++		return ext4_dctag_reject(sb, "a loaded journal is required");
++	if (external_journal || le32_to_cpu(es->s_journal_dev) ||
++	    !le32_to_cpu(es->s_journal_inum))
++		return ext4_dctag_reject(sb, "an internal journal is required");
++	if (test_opt(sb, DATA_FLAGS) != EXT4_MOUNT_ORDERED_DATA)
++		return ext4_dctag_reject(sb, "data=ordered is required");
++	if (get_start_sect(sb->s_bdev) != 0)
++		return ext4_dctag_reject(sb, "non-zero device offset");
++
++	if (!sectors || !is_power_of_2(sectors))
++		return ext4_dctag_reject(sb,
++			"device capacity is not a non-zero power of two");
++
++	blkbb_log = EXT4_BLOCK_SIZE_BITS(sb) - SECTOR_SHIFT;
++	total = ilog2(sectors);
++	if (total < EXT4_DCTAG_BITS + blkbb_log)
++		return ext4_dctag_reject(sb,
++			"device is too small for an eight-bit tag");
++	w = total - EXT4_DCTAG_BITS - blkbb_log;
++
++	if (w >= 63 || fs_blocks >= (1ULL << w))
++		return ext4_dctag_reject(sb,
++			"filesystem reaches or exceeds the negotiated key range");
++	fs_w = order_base_2(fs_blocks);
++	if (w != fs_w)
++		return ext4_dctag_reject(sb,
++			"device and filesystem key widths differ");
++	if (w + EXT4_DCTAG_BITS > EXT4_DCTAG_EXTENT_BITS)
++		return ext4_dctag_reject(sb,
++			"tagged address does not fit the 48-bit extent carrier");
++	if (w + EXT4_DCTAG_BITS + blkbb_log > 53)
++		return ext4_dctag_reject(sb,
++			"tagged sector exceeds the block-layer capacity ceiling");
++
++	sbi->s_dctag_w = w;
++	sbi->s_dctag_shift = w;
++	sbi->s_dctag_bits = EXT4_DCTAG_BITS;
++	sbi->s_dctag_name_en = name_en;
++	sbi->s_dctag_leaf_en = leaf_en;
++	sbi->s_dctag_mask = GENMASK_ULL(w + EXT4_DCTAG_BITS - 1, w);
++	set_buffer_dctag(sbi->s_sbh, EXT4_DCTAG_META_PERM, w);
++
++	ext4_msg(sb, KERN_INFO,
++		 "DCTAG: V1 profile validated (W=%u, name=%u, leaf=%u)",
++		 w, name_en, leaf_en);
++	return 0;
++}
++
++void ext4_dctag_bind_journal(struct super_block *sb, journal_t *journal)
++{
++	struct ext4_sb_info *sbi = EXT4_SB(sb);
++
++	if (!ext4_dctag_armed(sb))
++		return;
++	jbd2_journal_set_dctag(journal, sbi->s_dctag_w,
++			       EXT4_DCTAG_JOURNAL, EXT4_DCTAG_META_DYN,
++				 EXT4_DCTAG_META_PERM, sbi->s_sbh->b_blocknr);
++	/* j_sb_buffer is allocated before ext4 can bind the journal. */
++	if (journal->j_sb_buffer)
++		jbd2_buffer_set_log_dctag(journal, journal->j_sb_buffer);
++}
++
++void ext4_dctag_capture(struct inode *inode, const struct inode *dir,
++			const struct qstr *qstr)
++{
++	struct ext4_inode_info *ei = EXT4_I(inode);
++	struct ext4_sb_info *sbi = EXT4_SB(inode->i_sb);
++	const unsigned char *name;
++	unsigned int namelen;
++	unsigned int end;
++	u8 c1, c2;
++
++	if (!sbi->s_dctag_bits)
++		return;
++
++	if (sbi->s_dctag_leaf_en) {
++		unsigned long source = S_ISDIR(inode->i_mode) ?
++			inode->i_ino : dir->i_ino;
++
++		ei->i_dctag_leaf = ext4_dctag_fold(hash_64(source, 32));
++	}
++
++	if (!sbi->s_dctag_name_en || !qstr || qstr->len < 5)
++		return;
++
++	name = qstr->name;
++	namelen = qstr->len;
++	for (end = 0; end < namelen; end++) {
++		if (name[end] == ':')
++			break;
++	}
++	if (end < 5 || name[end - 5] != '.' || name[end - 4] != 'd' ||
++	    name[end - 3] != 'c')
++		return;
++
++	c1 = name[end - 2];
++	c2 = name[end - 1];
++	if (!((c1 >= '0' && c1 <= '9') || (c1 >= 'a' && c1 <= 'z')) ||
++	    !((c2 >= '0' && c2 <= '9') || (c2 >= 'a' && c2 <= 'z')))
++		return;
++
++	ei->i_dctag_name = ext4_dctag_fold(hash_32(((u32)c1 << 8) | c2, 32));
++}
+diff --git a/fs/ext4/dctag.h b/fs/ext4/dctag.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..cb10bec14b5c833e5e25ceb2b4f3fa4b009b8199
+--- /dev/null
++++ b/fs/ext4/dctag.h
+@@ -0,0 +1,179 @@
++/* SPDX-License-Identifier: GPL-2.0 */
++#ifndef _EXT4_DCTAG_H
++#define _EXT4_DCTAG_H
++
++#define EXT4_DCTAG_BITS		8
++#define EXT4_DCTAG_EXTENT_BITS	48
++#define EXT4_DCTAG_HASH_BASE	4
++#define EXT4_DCTAG_NEVER		0xff
++
++enum ext4_dctag_class {
++	EXT4_DCTAG_UNTAGGED = 0,
++	EXT4_DCTAG_JOURNAL = 1,
++	EXT4_DCTAG_META_DYN = 2,
++	EXT4_DCTAG_META_PERM = 3,
++};
++
++#ifdef CONFIG_EXT4_DCTAG
++
++#include <linux/hash.h>
++
++int ext4_dctag_prepare_mount(struct super_block *sb, bool name_en,
++			     bool leaf_en, bool external_journal);
++void ext4_dctag_bind_journal(struct super_block *sb, journal_t *journal);
++void ext4_dctag_capture(struct inode *inode, const struct inode *dir,
++			const struct qstr *qstr);
++
++static inline bool ext4_dctag_armed(struct super_block *sb)
++{
++	return EXT4_SB(sb)->s_dctag_bits == EXT4_DCTAG_BITS;
++}
++
++static inline u8 ext4_dctag_w(struct super_block *sb)
++{
++	return EXT4_SB(sb)->s_dctag_w;
++}
++
++/*
++ * Only ordinary extent-mapped regular files use tagged leaf extents.  In
++ * particular, the internal journal, quota, orphan-file, and EA inodes remain
++ * ordinary ext4 metadata objects even though their VFS mode can be S_IFREG.
++ */
++static inline bool ext4_dctag_data_inode(struct inode *inode)
++{
++	struct ext4_super_block *es = EXT4_SB(inode->i_sb)->s_es;
++	unsigned long ino = inode->i_ino;
++
++	return ext4_dctag_armed(inode->i_sb) && S_ISREG(inode->i_mode) &&
++		ext4_test_inode_flag(inode, EXT4_INODE_EXTENTS) &&
++		ino >= EXT4_FIRST_INO(inode->i_sb) &&
++		ino != le32_to_cpu(es->s_usr_quota_inum) &&
++		ino != le32_to_cpu(es->s_grp_quota_inum) &&
++		ino != le32_to_cpu(es->s_prj_quota_inum) &&
++		ino != le32_to_cpu(es->s_orphan_file_inum) &&
++		!ext4_is_quota_file(inode) &&
++		!ext4_test_inode_flag(inode, EXT4_INODE_EA_INODE);
++}
++
++static inline u8 ext4_dctag_fold(u32 hashval)
++{
++	return EXT4_DCTAG_HASH_BASE +
++		(u8)(hashval % (EXT4_DCTAG_NEVER - EXT4_DCTAG_HASH_BASE));
++}
++
++static inline ext4_fsblk_t ext4_dctag_mask(struct super_block *sb)
++{
++	return EXT4_SB(sb)->s_dctag_mask;
++}
++
++static inline ext4_fsblk_t
++ext4_dctag_compose(struct super_block *sb, ext4_fsblk_t pblk, u8 tag)
++{
++	ext4_fsblk_t mask = ext4_dctag_mask(sb);
++
++	if (!mask || !tag)
++		return pblk;
++	if (WARN_ON_ONCE(tag == EXT4_DCTAG_NEVER ||
++			 pblk >> EXT4_SB(sb)->s_dctag_w))
++		return pblk;
++
++	return pblk | ((ext4_fsblk_t)tag << EXT4_SB(sb)->s_dctag_w);
++}
++
++static inline ext4_fsblk_t
++ext4_dctag_strip(struct super_block *sb, ext4_fsblk_t pblk)
++{
++	return pblk & ~ext4_dctag_mask(sb);
++}
++
++static inline u8
++ext4_dctag_extract(struct super_block *sb, ext4_fsblk_t pblk)
++{
++	if (!ext4_dctag_mask(sb))
++		return 0;
++	return (pblk & ext4_dctag_mask(sb)) >> EXT4_SB(sb)->s_dctag_w;
++}
++
++/*
++ * Allocation-time source priority is name, persistent project ID, then leaf.
++ * DCTAG FUTURE: persisting one inode cohort tag, or reconstructing it from a
++ * tagged extent, would keep post-eviction allocations in the birth cohort.
++ * This implementation intentionally matches XFS: name/leaf state is in-core
++ * and may decay, while already allocated extents retain their stored tag.
++ */
++static inline u8 ext4_dctag_of(struct inode *inode)
++{
++	struct ext4_inode_info *ei = EXT4_I(inode);
++	projid_t projid;
++
++	if (!EXT4_SB(inode->i_sb)->s_dctag_bits)
++		return 0;
++	if (ei->i_dctag_name)
++		return ei->i_dctag_name;
++
++	projid = from_kprojid(&init_user_ns, ei->i_projid);
++	if (projid != EXT4_DEF_PROJID)
++		return ext4_dctag_fold(hash_32(projid, 32));
++
++	return ei->i_dctag_leaf;
++}
++
++#else /* !CONFIG_EXT4_DCTAG */
++
++static inline bool ext4_dctag_armed(struct super_block *sb)
++{
++	return false;
++}
++
++static inline u8 ext4_dctag_w(struct super_block *sb)
++{
++	return 0;
++}
++
++static inline bool ext4_dctag_data_inode(struct inode *inode)
++{
++	return false;
++}
++
++static inline ext4_fsblk_t ext4_dctag_mask(struct super_block *sb)
++{
++	return 0;
++}
++
++static inline ext4_fsblk_t
++ext4_dctag_compose(struct super_block *sb, ext4_fsblk_t pblk, u8 tag)
++{
++	return pblk;
++}
++
++static inline ext4_fsblk_t
++ext4_dctag_strip(struct super_block *sb, ext4_fsblk_t pblk)
++{
++	return pblk;
++}
++
++static inline u8
++ext4_dctag_extract(struct super_block *sb, ext4_fsblk_t pblk)
++{
++	return 0;
++}
++
++static inline u8 ext4_dctag_of(struct inode *inode)
++{
++	return 0;
++}
++
++static inline void ext4_dctag_capture(struct inode *inode,
++				      const struct inode *dir,
++				      const struct qstr *qstr)
++{
++}
++
++static inline void ext4_dctag_bind_journal(struct super_block *sb,
++					   journal_t *journal)
++{
++}
++
++#endif /* CONFIG_EXT4_DCTAG */
++
++#endif /* _EXT4_DCTAG_H */
+diff --git a/fs/ext4/ext4.h b/fs/ext4/ext4.h
+index 4e7de7eaa374a0cd404318f6a8a452e64c6ea95c..898e7068136e35b5ca908fb52eae2ba8d9c1ea4e 100644
+--- a/fs/ext4/ext4.h
++++ b/fs/ext4/ext4.h
+@@ -265,6 +265,8 @@ struct ext4_map_blocks {
+ 	ext4_lblk_t m_lblk;
+ 	unsigned int m_len;
+ 	unsigned int m_flags;
++	/* m_pblk remains the key; this sidecar carries its stored cohort. */
++	u8 m_dctag;
+ };
+ 
+ /*
+@@ -307,6 +309,7 @@ struct ext4_io_submit {
+ 	struct bio		*io_bio;
+ 	ext4_io_end_t		*io_end;
+ 	sector_t		io_next_block;
++	u8			io_dctag;
+ };
+ 
+ /*
+@@ -1168,6 +1171,17 @@ struct ext4_inode_info {
+ 	__u32 i_csum_seed;
+ 
+ 	kprojid_t i_projid;
++#ifdef CONFIG_EXT4_DCTAG
++	/*
++	 * DCTAG FUTURE: persisting one inode cohort tag, or reconstructing it
++	 * from a tagged extent, would keep post-eviction allocations in the
++	 * birth cohort.  This implementation intentionally matches XFS:
++	 * name/leaf state is in-core and may decay, while already allocated
++	 * extents retain their stored tag.
++	 */
++	u8 i_dctag_name;
++	u8 i_dctag_leaf;
++#endif
+ };
+ 
+ /*
+@@ -1546,6 +1560,15 @@ struct ext4_sb_info {
+ 	/* Journaling */
+ 	struct journal_s *s_journal;
+ 	unsigned long s_ext4_flags;		/* Ext4 superblock flags */
++#ifdef CONFIG_EXT4_DCTAG
++	/* Zero means unarmed; all address helpers then reduce to identity. */
++	u8 s_dctag_w;
++	u8 s_dctag_shift;
++	u8 s_dctag_bits;
++	bool s_dctag_name_en;
++	bool s_dctag_leaf_en;
++	ext4_fsblk_t s_dctag_mask;
++#endif
+ 	struct mutex s_orphan_lock;	/* Protects on disk list changes */
+ 	struct list_head s_orphan;	/* List of orphaned inodes in on disk
+ 					   list */
+@@ -3017,7 +3040,7 @@ extern void ext4_da_release_space(struct inode *inode, int to_free);
+ extern void ext4_da_update_reserve_space(struct inode *inode,
+ 					int used, int quota_claim);
+ extern int ext4_issue_zeroout(struct inode *inode, ext4_lblk_t lblk,
+-			      ext4_fsblk_t pblk, ext4_lblk_t len);
++			      ext4_fsblk_t pblk, ext4_lblk_t len, u8 dctag);
+ 
+ /* indirect.c */
+ extern int ext4_ind_map_blocks(handle_t *handle, struct inode *inode,
+@@ -3699,6 +3722,8 @@ extern struct ext4_ext_path *ext4_find_extent(struct inode *, ext4_lblk_t,
+ 					      int flags);
+ extern void ext4_free_ext_path(struct ext4_ext_path *);
+ extern int ext4_ext_check_inode(struct inode *inode);
++int ext4_dctag_get_map(struct inode *inode,
++		       struct ext4_dctag_map *dmap);
+ extern ext4_lblk_t ext4_ext_next_allocated_block(struct ext4_ext_path *path);
+ extern int ext4_fiemap(struct inode *inode, struct fiemap_extent_info *fieinfo,
+ 			__u64 start, __u64 len);
+diff --git a/fs/ext4/ext4_extents.h b/fs/ext4/ext4_extents.h
+index 26435f3a30946d8985eb5b0d74c9a1456795f127..f896d91ed37c1f353f9f6471340eb9f9da3a9fc3 100644
+--- a/fs/ext4/ext4_extents.h
++++ b/fs/ext4/ext4_extents.h
+@@ -8,6 +8,7 @@
+ #define _EXT4_EXTENTS
+ 
+ #include "ext4.h"
++#include "dctag.h"
+ 
+ /*
+  * With AGGRESSIVE_TEST defined, the capacity of index/leaf blocks
+@@ -258,6 +259,33 @@ static inline void ext4_ext_store_pblock(struct ext4_extent *ex,
+ 				      0xffff);
+ }
+ 
++/*
++ * DCTAG leaf helpers.  The legacy helpers above intentionally expose the raw
++ * 48-bit carrier for byte-for-byte extent copies.  Every allocator, validity,
++ * free, and I/O mapping path must instead use the typed helpers below.
++ */
++static inline ext4_fsblk_t ext4_ext_pblock_key(struct inode *inode,
++					       struct ext4_extent *ex)
++{
++	if (!ext4_dctag_data_inode(inode))
++		return ext4_ext_pblock(ex);
++	return ext4_dctag_strip(inode->i_sb, ext4_ext_pblock(ex));
++}
++
++static inline u8 ext4_ext_dctag(struct inode *inode, struct ext4_extent *ex)
++{
++	if (!ext4_dctag_data_inode(inode))
++		return 0;
++	return ext4_dctag_extract(inode->i_sb, ext4_ext_pblock(ex));
++}
++
++static inline void ext4_ext_store_pblock_dctag(struct inode *inode,
++					       struct ext4_extent *ex,
++						ext4_fsblk_t pblk, u8 tag)
++{
++	ext4_ext_store_pblock(ex, ext4_dctag_compose(inode->i_sb, pblk, tag));
++}
++
+ /*
+  * ext4_idx_store_pblock:
+  * stores a large physical block number into an index struct,
+@@ -272,4 +300,3 @@ static inline void ext4_idx_store_pblock(struct ext4_extent_idx *ix,
+ }
+ 
+ #endif /* _EXT4_EXTENTS */
+-
+diff --git a/fs/ext4/ext4_jbd2.c b/fs/ext4/ext4_jbd2.c
+index da4a8245638364614f0bbac3cd73e87f5e503d98..babdeee5332221005abbe63147547fe6242aa4fd 100644
+--- a/fs/ext4/ext4_jbd2.c
++++ b/fs/ext4/ext4_jbd2.c
+@@ -4,6 +4,7 @@
+  */
+ 
+ #include "ext4_jbd2.h"
++#include "dctag.h"
+ 
+ #include <trace/events/ext4.h>
+ 
+@@ -351,6 +352,7 @@ int __ext4_handle_dirty_metadata(const char *where, unsigned int line,
+ 	set_buffer_prio(bh);
+ 	set_buffer_uptodate(bh);
+ 	if (ext4_handle_valid(handle)) {
++		jbd2_buffer_set_home_dctag(handle->h_transaction->t_journal, bh);
+ 		err = jbd2_journal_dirty_metadata(handle, bh);
+ 		/* Errors can only happen due to aborted journal or a nasty bug */
+ 		if (!is_handle_aborted(handle) && WARN_ON_ONCE(err)) {
+@@ -378,6 +380,9 @@ int __ext4_handle_dirty_metadata(const char *where, unsigned int line,
+ 					 err);
+ 		}
+ 	} else {
++		if (inode && ext4_dctag_armed(inode->i_sb))
++			set_buffer_dctag(bh, EXT4_DCTAG_META_DYN,
++					 ext4_dctag_w(inode->i_sb));
+ 		if (inode)
+ 			mark_buffer_dirty_inode(bh, inode);
+ 		else
+diff --git a/fs/ext4/extents.c b/fs/ext4/extents.c
+index a07a98a4b97a5fd243f824ef1ab7689310e00d38..90e88735d1c68ec438a77bd26bfd4ffacde47913 100644
+--- a/fs/ext4/extents.c
++++ b/fs/ext4/extents.c
+@@ -239,7 +239,7 @@ static ext4_fsblk_t ext4_ext_find_goal(struct inode *inode,
+ 		 */
+ 		ex = path[depth].p_ext;
+ 		if (ex) {
+-			ext4_fsblk_t ext_pblk = ext4_ext_pblock(ex);
++			ext4_fsblk_t ext_pblk = ext4_ext_pblock_key(inode, ex);
+ 			ext4_lblk_t ext_block = le32_to_cpu(ex->ee_block);
+ 
+ 			if (block > ext_block)
+@@ -366,9 +366,10 @@ ext4_ext_max_entries(struct inode *inode, int depth)
+ 
+ static int ext4_valid_extent(struct inode *inode, struct ext4_extent *ext)
+ {
+-	ext4_fsblk_t block = ext4_ext_pblock(ext);
++	ext4_fsblk_t block = ext4_ext_pblock_key(inode, ext);
+ 	int len = ext4_ext_get_actual_len(ext);
+ 	ext4_lblk_t lblock = le32_to_cpu(ext->ee_block);
++	u8 dctag = ext4_ext_dctag(inode, ext);
+ 
+ 	/*
+ 	 * We allow neither:
+@@ -377,6 +378,9 @@ static int ext4_valid_extent(struct inode *inode, struct ext4_extent *ext)
+ 	 */
+ 	if (lblock + len <= lblock)
+ 		return 0;
++	if ((dctag && dctag < EXT4_DCTAG_HASH_BASE) ||
++	    dctag == EXT4_DCTAG_NEVER)
++		return 0;
+ 	return ext4_inode_block_valid(inode, block, len);
+ }
+ 
+@@ -420,7 +424,7 @@ static int ext4_valid_extent_entries(struct inode *inode,
+ 			/* Check for overlapping extents */
+ 			lblock = le32_to_cpu(ext->ee_block);
+ 			if (lblock < cur) {
+-				*pblk = ext4_ext_pblock(ext);
++				*pblk = ext4_ext_pblock_key(inode, ext);
+ 				return 0;
+ 			}
+ 			cur = lblock + ext4_ext_get_actual_len(ext);
+@@ -524,6 +528,69 @@ int ext4_ext_check_inode(struct inode *inode)
+ 	return ext4_ext_check(inode, ext_inode_hdr(inode), ext_depth(inode), 0);
+ }
+ 
++int ext4_dctag_get_map(struct inode *inode, struct ext4_dctag_map *dmap)
++{
++	struct ext4_ext_path *path;
++	struct ext4_extent *ex;
++	ext4_lblk_t cursor;
++	ext4_lblk_t ee_block;
++	unsigned int ee_len;
++	int depth;
++	int ret = 0;
++
++	if (!S_ISREG(inode->i_mode) ||
++	    !ext4_test_inode_flag(inode, EXT4_INODE_EXTENTS))
++		return -EOPNOTSUPP;
++	if (memchr_inv(dmap->dm_reserved, 0, sizeof(dmap->dm_reserved)))
++		return -EINVAL;
++	if (dmap->dm_lblk > EXT4_MAX_LOGICAL_BLOCK)
++		return -EINVAL;
++
++	cursor = dmap->dm_lblk;
++	down_read(&EXT4_I(inode)->i_data_sem);
++again:
++	path = ext4_find_extent(inode, cursor, NULL, EXT4_EX_NOCACHE);
++	if (IS_ERR(path)) {
++		ret = PTR_ERR(path);
++		goto out_unlock;
++	}
++	depth = ext_depth(inode);
++	ex = path[depth].p_ext;
++	if (!ex) {
++		ret = -ENODATA;
++		goto out_path;
++	}
++
++	ee_block = le32_to_cpu(ex->ee_block);
++	ee_len = ext4_ext_get_actual_len(ex);
++	if (cursor >= ee_block + ee_len) {
++		cursor = ext4_ext_next_allocated_block(path);
++		ext4_free_ext_path(path);
++		if (cursor == EXT_MAX_BLOCKS) {
++			ret = -ENODATA;
++			goto out_unlock;
++		}
++		goto again;
++	}
++	if (cursor < ee_block)
++		cursor = ee_block;
++
++	dmap->dm_inode = inode->i_ino;
++	dmap->dm_lblk = cursor;
++	dmap->dm_key = ext4_ext_pblock_key(inode, ex) + cursor - ee_block;
++	dmap->dm_len = ee_block + ee_len - cursor;
++	dmap->dm_flags = ext4_ext_is_unwritten(ex) ?
++		EXT4_DCTAG_MAP_UNWRITTEN : 0;
++	dmap->dm_tag = ext4_ext_dctag(inode, ex);
++	if (dmap->dm_tag == EXT4_DCTAG_NEVER)
++		ret = -EFSCORRUPTED;
++out_path:
++	ext4_free_ext_path(path);
++out_unlock:
++	up_read(&EXT4_I(inode)->i_data_sem);
++	return ret;
++}
++
+ static void ext4_cache_extents(struct inode *inode,
+ 			       struct ext4_extent_header *eh)
+ {
+@@ -542,8 +609,9 @@ static void ext4_cache_extents(struct inode *inode,
+ 
+ 		if (ext4_ext_is_unwritten(ex))
+ 			status = EXTENT_STATUS_UNWRITTEN;
+-		ext4_es_cache_extent(inode, lblk, len,
+-				     ext4_ext_pblock(ex), status);
++		ext4_es_cache_extent_dctag(inode, lblk, len,
++					   ext4_ext_pblock_key(inode, ex),
++					    ext4_ext_dctag(inode, ex), status);
+ 		prev = lblk + len;
+ 	}
+ }
+@@ -955,7 +1023,8 @@ ext4_find_extent(struct inode *inode, ext4_lblk_t block,
+ 	ext4_ext_binsearch(inode, path + ppos, block);
+ 	/* if not an empty leaf */
+ 	if (path[ppos].p_ext)
+-		path[ppos].p_block = ext4_ext_pblock(path[ppos].p_ext);
++		path[ppos].p_block =
++			ext4_ext_pblock_key(inode, path[ppos].p_ext);
+ 
+ 	ext4_ext_show_path(inode, path);
+ 
+@@ -1516,7 +1585,7 @@ static int ext4_ext_search_left(struct inode *inode,
+ 	}
+ 
+ 	*logical = le32_to_cpu(ex->ee_block) + ee_len - 1;
+-	*phys = ext4_ext_pblock(ex) + ee_len - 1;
++	*phys = ext4_ext_pblock_key(inode, ex) + ee_len - 1;
+ 	return 0;
+ }
+ 
+@@ -1619,7 +1688,7 @@ static int ext4_ext_search_right(struct inode *inode,
+ 	ex = EXT_FIRST_EXTENT(eh);
+ found_extent:
+ 	*logical = le32_to_cpu(ex->ee_block);
+-	*phys = ext4_ext_pblock(ex);
++	*phys = ext4_ext_pblock_key(inode, ex);
+ 	if (ret_ex)
+ 		*ret_ex = *ex;
+ 	if (bh)
+@@ -1793,7 +1862,9 @@ static int ext4_can_extents_be_merged(struct inode *inode,
+ 		return 0;
+ #endif
+ 
+-	if (ext4_ext_pblock(ex1) + ext1_ee_len == ext4_ext_pblock(ex2))
++	if (ext4_ext_dctag(inode, ex1) == ext4_ext_dctag(inode, ex2) &&
++	    ext4_ext_pblock_key(inode, ex1) + ext1_ee_len ==
++	    ext4_ext_pblock_key(inode, ex2))
+ 		return 1;
+ 	return 0;
+ }
+@@ -2492,7 +2563,7 @@ static int ext4_remove_blocks(handle_t *handle, struct inode *inode,
+ 	 * if we have a partial cluster, and it's different from the
+ 	 * cluster of the last block in the extent, we free it
+ 	 */
+-	last_pblk = ext4_ext_pblock(ex) + ee_len - 1;
++	last_pblk = ext4_ext_pblock_key(inode, ex) + ee_len - 1;
+ 
+ 	if (partial->state != initial &&
+ 	    partial->pclu != EXT4_B2C(sbi, last_pblk)) {
+@@ -2510,7 +2581,7 @@ static int ext4_remove_blocks(handle_t *handle, struct inode *inode,
+ 	}
+ 
+ 	num = le32_to_cpu(ex->ee_block) + ee_len - from;
+-	pblk = ext4_ext_pblock(ex) + ee_len - num;
++	pblk = ext4_ext_pblock_key(inode, ex) + ee_len - num;
+ 
+ 	/*
+ 	 * We free the partial cluster at the end of the extent (if any),
+@@ -2652,7 +2723,7 @@ ext4_ext_rm_leaf(handle_t *handle, struct inode *inode,
+ 			 * be just to the left.
+ 			 */
+ 			if (sbi->s_cluster_ratio > 1) {
+-				pblk = ext4_ext_pblock(ex);
++				pblk = ext4_ext_pblock_key(inode, ex);
+ 				partial->pclu = EXT4_B2C(sbi, pblk);
+ 				partial->state = nofree;
+ 			}
+@@ -2767,7 +2838,7 @@ ext4_ext_rm_leaf(handle_t *handle, struct inode *inode,
+ 	 * truncated/punched region and we're done removing blocks.
+ 	 */
+ 	if (partial->state == tofree && ex >= EXT_FIRST_EXTENT(eh)) {
+-		pblk = ext4_ext_pblock(ex) + ex_ee_len - 1;
++		pblk = ext4_ext_pblock_key(inode, ex) + ex_ee_len - 1;
+ 		if (partial->pclu != EXT4_B2C(sbi, pblk)) {
+ 			int flags = get_default_free_blocks_flags(inode);
+ 
+@@ -2887,7 +2958,8 @@ int ext4_ext_remove_space(struct inode *inode, ext4_lblk_t start,
+ 			 * in use to avoid freeing it when removing blocks.
+ 			 */
+ 			if (sbi->s_cluster_ratio > 1) {
+-				pblk = ext4_ext_pblock(ex) + end - ee_block + 1;
++				pblk = ext4_ext_pblock_key(inode, ex) +
++					end - ee_block + 1;
+ 				partial.pclu = EXT4_B2C(sbi, pblk);
+ 				partial.state = nofree;
+ 			}
+@@ -3132,13 +3204,14 @@ static void ext4_zeroout_es(struct inode *inode, struct ext4_extent *ex)
+ 
+ 	ee_block  = le32_to_cpu(ex->ee_block);
+ 	ee_len    = ext4_ext_get_actual_len(ex);
+-	ee_pblock = ext4_ext_pblock(ex);
++	ee_pblock = ext4_ext_pblock_key(inode, ex);
+ 
+ 	if (ee_len == 0)
+ 		return;
+ 
+-	ext4_es_insert_extent(inode, ee_block, ee_len, ee_pblock,
+-			      EXTENT_STATUS_WRITTEN, false);
++	ext4_es_insert_extent_dctag(inode, ee_block, ee_len, ee_pblock,
++				    ext4_ext_dctag(inode, ex),
++				      EXTENT_STATUS_WRITTEN, false);
+ }
+ 
+ /* FIXME!! we need to try to merge to left or right after zero-out  */
+@@ -3148,9 +3221,9 @@ static int ext4_ext_zeroout(struct inode *inode, struct ext4_extent *ex)
+ 	unsigned int ee_len;
+ 
+ 	ee_len    = ext4_ext_get_actual_len(ex);
+-	ee_pblock = ext4_ext_pblock(ex);
++	ee_pblock = ext4_ext_pblock_key(inode, ex);
+ 	return ext4_issue_zeroout(inode, le32_to_cpu(ex->ee_block), ee_pblock,
+-				  ee_len);
++				  ee_len, ext4_ext_dctag(inode, ex));
+ }
+ 
+ /*
+@@ -3198,7 +3271,7 @@ static struct ext4_ext_path *ext4_split_extent_at(handle_t *handle,
+ 	ex = path[depth].p_ext;
+ 	ee_block = le32_to_cpu(ex->ee_block);
+ 	ee_len = ext4_ext_get_actual_len(ex);
+-	newblock = split - ee_block + ext4_ext_pblock(ex);
++	newblock = split - ee_block + ext4_ext_pblock_key(inode, ex);
+ 
+ 	BUG_ON(split < ee_block || split >= (ee_block + ee_len));
+ 	BUG_ON(!ext4_ext_is_unwritten(ex) &&
+@@ -3245,7 +3318,8 @@ static struct ext4_ext_path *ext4_split_extent_at(handle_t *handle,
+ 	ex2 = &newex;
+ 	ex2->ee_block = cpu_to_le32(split);
+ 	ex2->ee_len   = cpu_to_le16(ee_len - (split - ee_block));
+-	ext4_ext_store_pblock(ex2, newblock);
++	ext4_ext_store_pblock_dctag(inode, ex2, newblock,
++				    ext4_ext_dctag(inode, ex));
+ 	if (split_flag & EXT4_EXT_MARK_UNWRIT2)
+ 		ext4_ext_mark_unwritten(ex2);
+ 
+@@ -3497,13 +3571,16 @@ ext4_ext_convert_to_initialized(handle_t *handle, struct inode *inode,
+ 		(ex > EXT_FIRST_EXTENT(eh))) {	/*L2*/
+ 		ext4_lblk_t prev_lblk;
+ 		ext4_fsblk_t prev_pblk, ee_pblk;
++		u8 prev_dctag, ee_dctag;
+ 		unsigned int prev_len;
+ 
+ 		abut_ex = ex - 1;
+ 		prev_lblk = le32_to_cpu(abut_ex->ee_block);
+ 		prev_len = ext4_ext_get_actual_len(abut_ex);
+-		prev_pblk = ext4_ext_pblock(abut_ex);
+-		ee_pblk = ext4_ext_pblock(ex);
++		prev_pblk = ext4_ext_pblock_key(inode, abut_ex);
++		ee_pblk = ext4_ext_pblock_key(inode, ex);
++		prev_dctag = ext4_ext_dctag(inode, abut_ex);
++		ee_dctag = ext4_ext_dctag(inode, ex);
+ 
+ 		/*
+ 		 * A transfer of blocks from 'ex' to 'abut_ex' is allowed
+@@ -3517,6 +3594,7 @@ ext4_ext_convert_to_initialized(handle_t *handle, struct inode *inode,
+ 		if ((!ext4_ext_is_unwritten(abut_ex)) &&		/*C1*/
+ 			((prev_lblk + prev_len) == ee_block) &&		/*C2*/
+ 			((prev_pblk + prev_len) == ee_pblk) &&		/*C3*/
++			(prev_dctag == ee_dctag) &&
+ 			(prev_len < (EXT_INIT_MAX_LEN - map_len))) {	/*C4*/
+ 			err = ext4_ext_get_access(handle, inode, path + depth);
+ 			if (err)
+@@ -3527,7 +3605,8 @@ ext4_ext_convert_to_initialized(handle_t *handle, struct inode *inode,
+ 
+ 			/* Shift the start of ex by 'map_len' blocks */
+ 			ex->ee_block = cpu_to_le32(ee_block + map_len);
+-			ext4_ext_store_pblock(ex, ee_pblk + map_len);
++			ext4_ext_store_pblock_dctag(inode, ex,
++						    ee_pblk + map_len, ee_dctag);
+ 			ex->ee_len = cpu_to_le16(ee_len - map_len);
+ 			ext4_ext_mark_unwritten(ex); /* Restore the flag */
+ 
+@@ -3543,13 +3622,16 @@ ext4_ext_convert_to_initialized(handle_t *handle, struct inode *inode,
+ 		/* See if we can merge right */
+ 		ext4_lblk_t next_lblk;
+ 		ext4_fsblk_t next_pblk, ee_pblk;
++		u8 next_dctag, ee_dctag;
+ 		unsigned int next_len;
+ 
+ 		abut_ex = ex + 1;
+ 		next_lblk = le32_to_cpu(abut_ex->ee_block);
+ 		next_len = ext4_ext_get_actual_len(abut_ex);
+-		next_pblk = ext4_ext_pblock(abut_ex);
+-		ee_pblk = ext4_ext_pblock(ex);
++		next_pblk = ext4_ext_pblock_key(inode, abut_ex);
++		ee_pblk = ext4_ext_pblock_key(inode, ex);
++		next_dctag = ext4_ext_dctag(inode, abut_ex);
++		ee_dctag = ext4_ext_dctag(inode, ex);
+ 
+ 		/*
+ 		 * A transfer of blocks from 'ex' to 'abut_ex' is allowed
+@@ -3563,6 +3645,7 @@ ext4_ext_convert_to_initialized(handle_t *handle, struct inode *inode,
+ 		if ((!ext4_ext_is_unwritten(abut_ex)) &&		/*C1*/
+ 		    ((map->m_lblk + map_len) == next_lblk) &&		/*C2*/
+ 		    ((ee_pblk + ee_len) == next_pblk) &&		/*C3*/
++		    (ee_dctag == next_dctag) &&
+ 		    (next_len < (EXT_INIT_MAX_LEN - map_len))) {	/*C4*/
+ 			err = ext4_ext_get_access(handle, inode, path + depth);
+ 			if (err)
+@@ -3573,7 +3656,8 @@ ext4_ext_convert_to_initialized(handle_t *handle, struct inode *inode,
+ 
+ 			/* Shift the start of abut_ex by 'map_len' blocks */
+ 			abut_ex->ee_block = cpu_to_le32(next_lblk - map_len);
+-			ext4_ext_store_pblock(abut_ex, next_pblk - map_len);
++			ext4_ext_store_pblock_dctag(inode, abut_ex,
++						    next_pblk - map_len, next_dctag);
+ 			ex->ee_len = cpu_to_le16(ee_len - map_len);
+ 			ext4_ext_mark_unwritten(ex); /* Restore the flag */
+ 
+@@ -3629,9 +3713,10 @@ ext4_ext_convert_to_initialized(handle_t *handle, struct inode *inode,
+ 					     split_map.m_len);
+ 			zero_ex1.ee_len =
+ 				cpu_to_le16(*allocated - split_map.m_len);
+-			ext4_ext_store_pblock(&zero_ex1,
+-				ext4_ext_pblock(ex) + split_map.m_lblk +
+-				split_map.m_len - ee_block);
++			ext4_ext_store_pblock_dctag(inode, &zero_ex1,
++						    ext4_ext_pblock_key(inode, ex) +
++				split_map.m_lblk + split_map.m_len - ee_block,
++				ext4_ext_dctag(inode, ex));
+ 			err = ext4_ext_zeroout(inode, &zero_ex1);
+ 			if (err)
+ 				goto fallback;
+@@ -3644,8 +3729,9 @@ ext4_ext_convert_to_initialized(handle_t *handle, struct inode *inode,
+ 				zero_ex2.ee_block = ex->ee_block;
+ 				zero_ex2.ee_len = cpu_to_le16(split_map.m_lblk -
+ 							ee_block);
+-				ext4_ext_store_pblock(&zero_ex2,
+-						      ext4_ext_pblock(ex));
++				ext4_ext_store_pblock_dctag(inode, &zero_ex2,
++							    ext4_ext_pblock_key(inode, ex),
++						     ext4_ext_dctag(inode, ex));
+ 				err = ext4_ext_zeroout(inode, &zero_ex2);
+ 				if (err)
+ 					goto fallback;
+@@ -4038,17 +4124,18 @@ ext4_ext_handle_unwritten_extents(handle_t *handle, struct inode *inode,
+  * ext4_ext_map_blocks() will then allocate one or more new clusters
+  * by calling ext4_mb_new_blocks().
+  */
+-static int get_implied_cluster_alloc(struct super_block *sb,
++static int get_implied_cluster_alloc(struct inode *inode,
+ 				     struct ext4_map_blocks *map,
+ 				     struct ext4_extent *ex,
+ 				     struct ext4_ext_path *path)
+ {
++	struct super_block *sb = inode->i_sb;
+ 	struct ext4_sb_info *sbi = EXT4_SB(sb);
+ 	ext4_lblk_t c_offset = EXT4_LBLK_COFF(sbi, map->m_lblk);
+ 	ext4_lblk_t ex_cluster_start, ex_cluster_end;
+ 	ext4_lblk_t rr_cluster_start;
+ 	ext4_lblk_t ee_block = le32_to_cpu(ex->ee_block);
+-	ext4_fsblk_t ee_start = ext4_ext_pblock(ex);
++	ext4_fsblk_t ee_start = ext4_ext_pblock_key(inode, ex);
+ 	unsigned short ee_len = ext4_ext_get_actual_len(ex);
+ 
+ 	/* The extent passed in that we are trying to match */
+@@ -4063,6 +4150,7 @@ static int get_implied_cluster_alloc(struct super_block *sb,
+ 		if (rr_cluster_start == ex_cluster_end)
+ 			ee_start += ee_len - 1;
+ 		map->m_pblk = EXT4_PBLK_CMASK(sbi, ee_start) + c_offset;
++		map->m_dctag = ext4_ext_dctag(inode, ex);
+ 		map->m_len = min(map->m_len,
+ 				 (unsigned) sbi->s_cluster_ratio - c_offset);
+ 		/*
+@@ -4227,7 +4315,7 @@ int ext4_ext_map_blocks(handle_t *handle, struct inode *inode,
+ 	ex = path[depth].p_ext;
+ 	if (ex) {
+ 		ext4_lblk_t ee_block = le32_to_cpu(ex->ee_block);
+-		ext4_fsblk_t ee_start = ext4_ext_pblock(ex);
++		ext4_fsblk_t ee_start = ext4_ext_pblock_key(inode, ex);
+ 		unsigned short ee_len;
+ 
+ 
+@@ -4242,6 +4330,7 @@ int ext4_ext_map_blocks(handle_t *handle, struct inode *inode,
+ 		/* if found extent covers block, simply return it */
+ 		if (in_range(map->m_lblk, ee_block, ee_len)) {
+ 			newblock = map->m_lblk - ee_block + ee_start;
++			map->m_dctag = ext4_ext_dctag(inode, ex);
+ 			/* number of remaining blocks in the extent */
+ 			allocated = ee_len - (map->m_lblk - ee_block);
+ 			ext_debug(inode, "%u fit into %u:%d -> %llu\n",
+@@ -4302,7 +4391,7 @@ int ext4_ext_map_blocks(handle_t *handle, struct inode *inode,
+ 	 * by ext4_find_extent() implies a cluster we can use.
+ 	 */
+ 	if (cluster_offset && ex &&
+-	    get_implied_cluster_alloc(inode->i_sb, map, ex, path)) {
++	    get_implied_cluster_alloc(inode, map, ex, path)) {
+ 		ar.len = allocated = map->m_len;
+ 		newblock = map->m_pblk;
+ 		goto got_allocated_blocks;
+@@ -4321,7 +4410,7 @@ int ext4_ext_map_blocks(handle_t *handle, struct inode *inode,
+ 	/* Check if the extent after searching to the right implies a
+ 	 * cluster we can use. */
+ 	if ((sbi->s_cluster_ratio > 1) && err &&
+-	    get_implied_cluster_alloc(inode->i_sb, map, &ex2, path)) {
++	    get_implied_cluster_alloc(inode, map, &ex2, path)) {
+ 		ar.len = allocated = map->m_len;
+ 		newblock = map->m_pblk;
+ 		err = 0;
+@@ -4389,7 +4478,8 @@ int ext4_ext_map_blocks(handle_t *handle, struct inode *inode,
+ got_allocated_blocks:
+ 	/* try to insert new extent into found leaf and return */
+ 	pblk = newblock + offset;
+-	ext4_ext_store_pblock(&newex, pblk);
++	map->m_dctag = ext4_dctag_data_inode(inode) ? ext4_dctag_of(inode) : 0;
++	ext4_ext_store_pblock_dctag(inode, &newex, pblk, map->m_dctag);
+ 	newex.ee_len = cpu_to_le16(ar.len);
+ 	/* Mark unwritten */
+ 	if (flags & EXT4_GET_BLOCKS_UNWRIT_EXT) {
+@@ -4746,6 +4836,11 @@ long ext4_fallocate(struct file *file, int mode, loff_t offset, loff_t len)
+ 	ext4_lblk_t lblk;
+ 	unsigned int blkbits = inode->i_blkbits;
+ 
++	if (ext4_dctag_armed(inode->i_sb) &&
++	    (mode & (FALLOC_FL_COLLAPSE_RANGE | FALLOC_FL_ZERO_RANGE |
++		     FALLOC_FL_INSERT_RANGE)))
++		return -EOPNOTSUPP;
++
+ 	/*
+ 	 * Encrypted inodes can't handle collapse range or insert
+ 	 * range since we would need to re-encrypt blocks with a
+diff --git a/fs/ext4/extents_status.c b/fs/ext4/extents_status.c
+index ae29832aab1eabdd2afb258540e1293228d931a8..5f2941fb876dd228765c64926e82589d41d62838 100644
+--- a/fs/ext4/extents_status.c
++++ b/fs/ext4/extents_status.c
+@@ -270,6 +270,7 @@ static void __es_find_extent_range(struct inode *inode,
+ 
+ 	/* see if the extent has been cached */
+ 	es->es_lblk = es->es_len = es->es_pblk = 0;
++	es->es_dctag = 0;
+ 	es1 = READ_ONCE(tree->cache_es);
+ 	if (es1 && in_range(lblk, es1->es_lblk, es1->es_len)) {
+ 		es_debug("%u cached by [%u/%u) %llu %x\n",
+@@ -298,6 +299,7 @@ static void __es_find_extent_range(struct inode *inode,
+ 		es->es_lblk = es1->es_lblk;
+ 		es->es_len = es1->es_len;
+ 		es->es_pblk = es1->es_pblk;
++		es->es_dctag = es1->es_dctag;
+ 	}
+ 
+ }
+@@ -311,6 +313,7 @@ void ext4_es_find_extent_range(struct inode *inode,
+ 			       struct extent_status *es)
+ {
+ 	es->es_lblk = es->es_len = es->es_pblk = 0;
++	es->es_dctag = 0;
+ 
+ 	if (EXT4_SB(inode->i_sb)->s_mount_state & EXT4_FC_REPLAY)
+ 		return;
+@@ -486,11 +489,13 @@ static inline struct extent_status *__es_alloc_extent(bool nofail)
+ }
+ 
+ static void ext4_es_init_extent(struct inode *inode, struct extent_status *es,
+-		ext4_lblk_t lblk, ext4_lblk_t len, ext4_fsblk_t pblk)
++		ext4_lblk_t lblk, ext4_lblk_t len, ext4_fsblk_t pblk,
++		u8 dctag)
+ {
+ 	es->es_lblk = lblk;
+ 	es->es_len = len;
+ 	es->es_pblk = pblk;
++	es->es_dctag = dctag;
+ 
+ 	/* We never try to reclaim a must kept extent, so we don't count it. */
+ 	if (!ext4_es_must_keep(es)) {
+@@ -538,6 +543,8 @@ static int ext4_es_can_be_merged(struct extent_status *es1,
+ {
+ 	if (ext4_es_type(es1) != ext4_es_type(es2))
+ 		return 0;
++	if (es1->es_dctag != es2->es_dctag)
++		return 0;
+ 
+ 	if (((__u64) es1->es_len) + es2->es_len > EXT_MAX_BLOCKS) {
+ 		pr_warn("ES assertion failed when merging extents. "
+@@ -635,7 +642,7 @@ static void ext4_es_insert_extent_ext_check(struct inode *inode,
+ 	if (ex) {
+ 
+ 		ee_block = le32_to_cpu(ex->ee_block);
+-		ee_start = ext4_ext_pblock(ex);
++		ee_start = ext4_ext_pblock_key(inode, ex);
+ 		ee_len = ext4_ext_get_actual_len(ex);
+ 
+ 		ee_status = ext4_ext_is_unwritten(ex) ? 1 : 0;
+@@ -665,6 +672,7 @@ static void ext4_es_insert_extent_ext_check(struct inode *inode,
+ 		 * might be a part of whole extent, vice versa.
+ 		 */
+ 		if (es->es_lblk < ee_block ||
++		    es->es_dctag != ext4_ext_dctag(inode, ex) ||
+ 		    ext4_es_pblock(es) != ee_start + es->es_lblk - ee_block) {
+ 			pr_warn("ES insert assertion failed for inode: %lu "
+ 				"ex_status [%d/%d/%llu/%c] != "
+@@ -832,7 +840,7 @@ static int __es_insert_extent(struct inode *inode, struct extent_status *newes,
+ 	if (!es)
+ 		return -ENOMEM;
+ 	ext4_es_init_extent(inode, es, newes->es_lblk, newes->es_len,
+-			    newes->es_pblk);
++			    newes->es_pblk, newes->es_dctag);
+ 
+ 	rb_link_node(&es->rb_node, parent, p);
+ 	rb_insert_color(&es->rb_node, &tree->root);
+@@ -846,9 +854,10 @@ static int __es_insert_extent(struct inode *inode, struct extent_status *newes,
+  * ext4_es_insert_extent() adds information to an inode's extent
+  * status tree.
+  */
+-void ext4_es_insert_extent(struct inode *inode, ext4_lblk_t lblk,
+-			   ext4_lblk_t len, ext4_fsblk_t pblk,
+-			   unsigned int status, bool delalloc_reserve_used)
++void ext4_es_insert_extent_dctag(struct inode *inode, ext4_lblk_t lblk,
++				 ext4_lblk_t len, ext4_fsblk_t pblk,
++				u8 dctag, unsigned int status,
++				bool delalloc_reserve_used)
+ {
+ 	struct extent_status newes;
+ 	ext4_lblk_t end = lblk + len - 1;
+@@ -875,6 +884,7 @@ void ext4_es_insert_extent(struct inode *inode, ext4_lblk_t lblk,
+ 	newes.es_lblk = lblk;
+ 	newes.es_len = len;
+ 	ext4_es_store_pblock_status(&newes, pblk, status);
++	newes.es_dctag = dctag;
+ 	trace_ext4_es_insert_extent(inode, &newes);
+ 
+ 	ext4_es_insert_extent_check(inode, &newes);
+@@ -954,14 +964,22 @@ void ext4_es_insert_extent(struct inode *inode, ext4_lblk_t lblk,
+ 	return;
+ }
+ 
++void ext4_es_insert_extent(struct inode *inode, ext4_lblk_t lblk,
++			   ext4_lblk_t len, ext4_fsblk_t pblk,
++			   unsigned int status, bool delalloc_reserve_used)
++{
++	ext4_es_insert_extent_dctag(inode, lblk, len, pblk, 0, status,
++				    delalloc_reserve_used);
++}
++
+ /*
+  * ext4_es_cache_extent() inserts information into the extent status
+  * tree if and only if there isn't information about the range in
+  * question already.
+  */
+-void ext4_es_cache_extent(struct inode *inode, ext4_lblk_t lblk,
+-			  ext4_lblk_t len, ext4_fsblk_t pblk,
+-			  unsigned int status)
++void ext4_es_cache_extent_dctag(struct inode *inode, ext4_lblk_t lblk,
++				ext4_lblk_t len, ext4_fsblk_t pblk,
++			       u8 dctag, unsigned int status)
+ {
+ 	struct extent_status *es;
+ 	struct extent_status newes;
+@@ -973,6 +991,7 @@ void ext4_es_cache_extent(struct inode *inode, ext4_lblk_t lblk,
+ 	newes.es_lblk = lblk;
+ 	newes.es_len = len;
+ 	ext4_es_store_pblock_status(&newes, pblk, status);
++	newes.es_dctag = dctag;
+ 	trace_ext4_es_cache_extent(inode, &newes);
+ 
+ 	if (!len)
+@@ -988,6 +1007,13 @@ void ext4_es_cache_extent(struct inode *inode, ext4_lblk_t lblk,
+ 	write_unlock(&EXT4_I(inode)->i_es_lock);
+ }
+ 
++void ext4_es_cache_extent(struct inode *inode, ext4_lblk_t lblk,
++			  ext4_lblk_t len, ext4_fsblk_t pblk,
++			  unsigned int status)
++{
++	ext4_es_cache_extent_dctag(inode, lblk, len, pblk, 0, status);
++}
++
+ /*
+  * ext4_es_lookup_extent() looks up an extent in extent status tree.
+  *
+@@ -1016,6 +1042,7 @@ int ext4_es_lookup_extent(struct inode *inode, ext4_lblk_t lblk,
+ 
+ 	/* find extent in cache firstly */
+ 	es->es_lblk = es->es_len = es->es_pblk = 0;
++	es->es_dctag = 0;
+ 	es1 = READ_ONCE(tree->cache_es);
+ 	if (es1 && in_range(lblk, es1->es_lblk, es1->es_len)) {
+ 		es_debug("%u cached by [%u/%u)\n",
+@@ -1044,6 +1071,7 @@ int ext4_es_lookup_extent(struct inode *inode, ext4_lblk_t lblk,
+ 		es->es_lblk = es1->es_lblk;
+ 		es->es_len = es1->es_len;
+ 		es->es_pblk = es1->es_pblk;
++		es->es_dctag = es1->es_dctag;
+ 		if (!ext4_es_is_referenced(es1))
+ 			ext4_es_set_referenced(es1);
+ 		percpu_counter_inc(&stats->es_stats_cache_hits);
+@@ -1410,6 +1438,7 @@ static int __es_remove_extent(struct inode *inode, ext4_lblk_t lblk,
+ 	orig_es.es_lblk = es->es_lblk;
+ 	orig_es.es_len = es->es_len;
+ 	orig_es.es_pblk = es->es_pblk;
++	orig_es.es_dctag = es->es_dctag;
+ 
+ 	len1 = lblk > es->es_lblk ? lblk - es->es_lblk : 0;
+ 	len2 = ext4_es_end(es) > end ? ext4_es_end(es) - end : 0;
+@@ -1421,6 +1450,7 @@ static int __es_remove_extent(struct inode *inode, ext4_lblk_t lblk,
+ 
+ 			newes.es_lblk = end + 1;
+ 			newes.es_len = len2;
++			newes.es_dctag = orig_es.es_dctag;
+ 			block = 0x7FDEADBEEFULL;
+ 			if (ext4_es_is_written(&orig_es) ||
+ 			    ext4_es_is_unwritten(&orig_es))
+@@ -2110,6 +2140,7 @@ void ext4_es_insert_delayed_extent(struct inode *inode, ext4_lblk_t lblk,
+ 	newes.es_lblk = lblk;
+ 	newes.es_len = len;
+ 	ext4_es_store_pblock_status(&newes, ~0, EXTENT_STATUS_DELAYED);
++	newes.es_dctag = 0;
+ 	trace_ext4_es_insert_delayed_extent(inode, &newes, lclu_allocated,
+ 					    end_allocated);
+ 
+diff --git a/fs/ext4/extents_status.h b/fs/ext4/extents_status.h
+index 8f9c008d11e810eca2b1cfd5af987b9b5a380d21..f35a63985248cd8417c207e5d2660a0b1ca5cafa 100644
+--- a/fs/ext4/extents_status.h
++++ b/fs/ext4/extents_status.h
+@@ -67,6 +67,7 @@ struct extent_status {
+ 	ext4_lblk_t es_lblk;	/* first logical block extent covers */
+ 	ext4_lblk_t es_len;	/* length of extent in block */
+ 	ext4_fsblk_t es_pblk;	/* first physical block */
++	u8 es_dctag;		/* DCTAG sidecar; es_pblk always remains a key */
+ };
+ 
+ struct ext4_es_tree {
+@@ -137,9 +138,18 @@ extern void ext4_es_insert_extent(struct inode *inode, ext4_lblk_t lblk,
+ 				  ext4_lblk_t len, ext4_fsblk_t pblk,
+ 				  unsigned int status,
+ 				  bool delalloc_reserve_used);
++void ext4_es_insert_extent_dctag(struct inode *inode,
++				 ext4_lblk_t lblk, ext4_lblk_t len,
++					ext4_fsblk_t pblk, u8 dctag,
++					unsigned int status,
++					bool delalloc_reserve_used);
+ extern void ext4_es_cache_extent(struct inode *inode, ext4_lblk_t lblk,
+ 				 ext4_lblk_t len, ext4_fsblk_t pblk,
+ 				 unsigned int status);
++void ext4_es_cache_extent_dctag(struct inode *inode,
++				ext4_lblk_t lblk, ext4_lblk_t len,
++				       ext4_fsblk_t pblk, u8 dctag,
++				       unsigned int status);
+ extern void ext4_es_remove_extent(struct inode *inode, ext4_lblk_t lblk,
+ 				  ext4_lblk_t len);
+ extern void ext4_es_find_extent_range(struct inode *inode,
+diff --git a/fs/ext4/file.c b/fs/ext4/file.c
+index 3bd96c3d4cd0ca22c28d8eaa4e20e99135cf3f2a..9d878db6b67122b08eeac052eb7f3d82334ce3bb 100644
+--- a/fs/ext4/file.c
++++ b/fs/ext4/file.c
+@@ -32,6 +32,7 @@
+ #include <linux/backing-dev.h>
+ #include "ext4.h"
+ #include "ext4_jbd2.h"
++#include "dctag.h"
+ #include "xattr.h"
+ #include "acl.h"
+ #include "truncate.h"
+@@ -133,6 +134,9 @@ static ssize_t ext4_file_read_iter(struct kiocb *iocb, struct iov_iter *to)
+ 
+ 	if (unlikely(ext4_forced_shutdown(inode->i_sb)))
+ 		return -EIO;
++	if (ext4_dctag_armed(inode->i_sb) &&
++	    (iocb->ki_flags & IOCB_ATOMIC))
++		return -EOPNOTSUPP;
+ 
+ 	if (!iov_iter_count(to))
+ 		return 0; /* skip atime */
+@@ -692,6 +696,9 @@ ext4_file_write_iter(struct kiocb *iocb, struct iov_iter *from)
+ 
+ 	if (unlikely(ext4_forced_shutdown(inode->i_sb)))
+ 		return -EIO;
++	if (ext4_dctag_armed(inode->i_sb) &&
++	    (iocb->ki_flags & IOCB_ATOMIC))
++		return -EOPNOTSUPP;
+ 
+ #ifdef CONFIG_FS_DAX
+ 	if (IS_DAX(inode))
+@@ -880,6 +887,8 @@ static int ext4_file_open(struct inode *inode, struct file *filp)
+ 
+ 	if (unlikely(ext4_forced_shutdown(inode->i_sb)))
+ 		return -EIO;
++	if (ext4_dctag_armed(inode->i_sb) && ext4_should_journal_data(inode))
++		return -EOPNOTSUPP;
+ 
+ 	ret = ext4_sample_last_mounted(inode->i_sb, filp->f_path.mnt);
+ 	if (ret)
+@@ -903,7 +912,7 @@ static int ext4_file_open(struct inode *inode, struct file *filp)
+ 			return ret;
+ 	}
+ 
+-	if (ext4_inode_can_atomic_write(inode))
++	if (!ext4_dctag_armed(inode->i_sb) && ext4_inode_can_atomic_write(inode))
+ 		filp->f_mode |= FMODE_CAN_ATOMIC_WRITE;
+ 
+ 	filp->f_mode |= FMODE_NOWAIT | FMODE_CAN_ODIRECT;
+@@ -979,4 +988,3 @@ const struct inode_operations ext4_file_inode_operations = {
+ 	.fileattr_get	= ext4_fileattr_get,
+ 	.fileattr_set	= ext4_fileattr_set,
+ };
+-
+diff --git a/fs/ext4/ialloc.c b/fs/ext4/ialloc.c
+index 21d228073d7954fe419a50c2536a86c7f6e833e4..89a2a0e04a729d603aacfc0d075e8245296f0e86 100644
+--- a/fs/ext4/ialloc.c
++++ b/fs/ext4/ialloc.c
+@@ -27,6 +27,7 @@
+ #include <asm/byteorder.h>
+ 
+ #include "ext4.h"
++#include "dctag.h"
+ #include "ext4_jbd2.h"
+ #include "xattr.h"
+ #include "acl.h"
+@@ -148,6 +149,9 @@ ext4_read_inode_bitmap(struct super_block *sb, ext4_group_t block_group)
+ 			     block_group, bitmap_blk);
+ 		return ERR_PTR(-ENOMEM);
+ 	}
++	set_buffer_dctag(bh,
++			 ext4_dctag_armed(sb) ? EXT4_DCTAG_META_DYN : 0,
++			  ext4_dctag_w(sb));
+ 	if (bitmap_uptodate(bh))
+ 		goto verify;
+ 
+@@ -1246,6 +1250,7 @@ struct inode *__ext4_new_inode(struct mnt_idmap *idmap,
+ 	}
+ 
+ 	inode->i_ino = ino + group * EXT4_INODES_PER_GROUP(sb);
++	ext4_dctag_capture(inode, dir, qstr);
+ 	/* This is the optimal IO size (for stat), not the fs block size */
+ 	inode->i_blocks = 0;
+ 	simple_inode_init_ts(inode);
+diff --git a/fs/ext4/inode.c b/fs/ext4/inode.c
+index 7c54ae5fcbd4540e8ba69b942ffd98dded320339..ac4bca6921099ee147177bdf1e8f040a54c70c94 100644
+--- a/fs/ext4/inode.c
++++ b/fs/ext4/inode.c
+@@ -43,6 +43,7 @@
+ #include <linux/iversion.h>
+ 
+ #include "ext4_jbd2.h"
++#include "dctag.h"
+ #include "xattr.h"
+ #include "acl.h"
+ #include "truncate.h"
+@@ -398,14 +399,16 @@ static int __check_block_validity(struct inode *inode, const char *func,
+ }
+ 
+ int ext4_issue_zeroout(struct inode *inode, ext4_lblk_t lblk, ext4_fsblk_t pblk,
+-		       ext4_lblk_t len)
++		       ext4_lblk_t len, u8 dctag)
+ {
+ 	int ret;
+ 
+ 	if (IS_ENCRYPTED(inode) && S_ISREG(inode->i_mode))
+ 		return fscrypt_zeroout_range(inode, lblk, pblk, len);
+ 
+-	ret = sb_issue_zeroout(inode->i_sb, pblk, len, GFP_NOFS);
++	ret = sb_issue_zeroout(inode->i_sb,
++			       ext4_dctag_compose(inode->i_sb, pblk, dctag),
++			       len, GFP_NOFS);
+ 	if (ret > 0)
+ 		ret = 0;
+ 
+@@ -425,6 +428,7 @@ static void ext4_map_blocks_es_recheck(handle_t *handle,
+ 	int retval;
+ 
+ 	map->m_flags = 0;
++	map->m_dctag = 0;
+ 	/*
+ 	 * There is a race window that the result is not the same.
+ 	 * e.g. xfstests #223 when dioread_nolock enables.  The reason
+@@ -446,7 +450,8 @@ static void ext4_map_blocks_es_recheck(handle_t *handle,
+ 	 */
+ 	if (es_map->m_lblk != map->m_lblk ||
+ 	    es_map->m_flags != map->m_flags ||
+-	    es_map->m_pblk != map->m_pblk) {
++	    es_map->m_pblk != map->m_pblk ||
++	    es_map->m_dctag != map->m_dctag) {
+ 		printk("ES cache assertion failed for inode: %lu "
+ 		       "es_cached ex [%d/%d/%llu/%x] != "
+ 		       "found ex [%d/%d/%llu/%x] retval %d flags %x\n",
+@@ -482,8 +487,9 @@ static int ext4_map_query_blocks(handle_t *handle, struct inode *inode,
+ 
+ 	status = map->m_flags & EXT4_MAP_UNWRITTEN ?
+ 			EXTENT_STATUS_UNWRITTEN : EXTENT_STATUS_WRITTEN;
+-	ext4_es_insert_extent(inode, map->m_lblk, map->m_len,
+-			      map->m_pblk, status, false);
++	ext4_es_insert_extent_dctag(inode, map->m_lblk, map->m_len,
++				    map->m_pblk, map->m_dctag,
++				      status, false);
+ 	return retval;
+ }
+ 
+@@ -546,7 +552,7 @@ static int ext4_map_create_blocks(handle_t *handle, struct inode *inode,
+ 	if (flags & EXT4_GET_BLOCKS_ZERO &&
+ 	    map->m_flags & EXT4_MAP_MAPPED && map->m_flags & EXT4_MAP_NEW) {
+ 		err = ext4_issue_zeroout(inode, map->m_lblk, map->m_pblk,
+-					 map->m_len);
++					 map->m_len, map->m_dctag);
+ 		if (err)
+ 			return err;
+ 	}
+@@ -563,8 +569,9 @@ static int ext4_map_create_blocks(handle_t *handle, struct inode *inode,
+ 
+ 	status = map->m_flags & EXT4_MAP_UNWRITTEN ?
+ 			EXTENT_STATUS_UNWRITTEN : EXTENT_STATUS_WRITTEN;
+-	ext4_es_insert_extent(inode, map->m_lblk, map->m_len, map->m_pblk,
+-			      status, flags & EXT4_GET_BLOCKS_DELALLOC_RESERVE);
++	ext4_es_insert_extent_dctag(inode, map->m_lblk, map->m_len,
++				    map->m_pblk, map->m_dctag, status,
++				      flags & EXT4_GET_BLOCKS_DELALLOC_RESERVE);
+ 
+ 	return retval;
+ }
+@@ -605,6 +612,10 @@ int ext4_map_blocks(handle_t *handle, struct inode *inode,
+ #endif
+ 
+ 	map->m_flags = 0;
++	map->m_dctag = 0;
++	if (ext4_dctag_armed(inode->i_sb) && S_ISREG(inode->i_mode) &&
++	    !ext4_test_inode_flag(inode, EXT4_INODE_EXTENTS))
++		return -EOPNOTSUPP;
+ 	ext_debug(inode, "flag 0x%x, max_blocks %u, logical block %lu\n",
+ 		  flags, map->m_len, (unsigned long) map->m_lblk);
+ 
+@@ -624,6 +635,7 @@ int ext4_map_blocks(handle_t *handle, struct inode *inode,
+ 		if (ext4_es_is_written(&es) || ext4_es_is_unwritten(&es)) {
+ 			map->m_pblk = ext4_es_pblock(&es) +
+ 					map->m_lblk - es.es_lblk;
++			map->m_dctag = es.es_dctag;
+ 			map->m_flags |= ext4_es_is_written(&es) ?
+ 					EXT4_MAP_MAPPED : EXT4_MAP_UNWRITTEN;
+ 			retval = es.es_len - (map->m_lblk - es.es_lblk);
+@@ -632,6 +644,7 @@ int ext4_map_blocks(handle_t *handle, struct inode *inode,
+ 			map->m_len = retval;
+ 		} else if (ext4_es_is_delayed(&es) || ext4_es_is_hole(&es)) {
+ 			map->m_pblk = 0;
++			map->m_dctag = 0;
+ 			map->m_flags |= ext4_es_is_delayed(&es) ?
+ 					EXT4_MAP_DELAYED : 0;
+ 			retval = es.es_len - (map->m_lblk - es.es_lblk);
+@@ -777,11 +790,14 @@ static int _ext4_get_block(struct inode *inode, sector_t iblock,
+ 
+ 	map.m_lblk = iblock;
+ 	map.m_len = bh->b_size >> inode->i_blkbits;
++	set_buffer_dctag(bh, 0, 0);
+ 
+ 	ret = ext4_map_blocks(ext4_journal_current_handle(), inode, &map,
+ 			      flags);
+ 	if (ret > 0) {
+ 		map_bh(bh, inode->i_sb, map.m_pblk);
++		set_buffer_dctag(bh, map.m_dctag,
++				 ext4_dctag_w(inode->i_sb));
+ 		ext4_update_bh_state(bh, map.m_flags);
+ 		bh->b_size = inode->i_sb->s_blocksize * map.m_len;
+ 		ret = 0;
+@@ -1757,6 +1773,7 @@ static int ext4_da_map_blocks(struct inode *inode, struct ext4_map_blocks *map)
+ #endif
+ 
+ 	map->m_flags = 0;
++	map->m_dctag = 0;
+ 	ext_debug(inode, "max_blocks %u, logical block %lu\n", map->m_len,
+ 		  (unsigned long) map->m_lblk);
+ 
+@@ -1779,6 +1796,7 @@ static int ext4_da_map_blocks(struct inode *inode, struct ext4_map_blocks *map)
+ 		}
+ 
+ 		map->m_pblk = ext4_es_pblock(&es) + map->m_lblk - es.es_lblk;
++		map->m_dctag = es.es_dctag;
+ 		if (ext4_es_is_written(&es))
+ 			map->m_flags |= EXT4_MAP_MAPPED;
+ 		else if (ext4_es_is_unwritten(&es))
+@@ -1806,6 +1824,7 @@ static int ext4_da_map_blocks(struct inode *inode, struct ext4_map_blocks *map)
+ 		return retval < 0 ? retval : 0;
+ 
+ add_delayed:
++	map->m_dctag = 0;
+ 	down_write(&EXT4_I(inode)->i_data_sem);
+ 	/*
+ 	 * Page fault path (ext4_page_mkwrite does not take i_rwsem)
+@@ -1864,6 +1883,7 @@ int ext4_da_get_block_prep(struct inode *inode, sector_t iblock,
+ 
+ 	map.m_lblk = iblock;
+ 	map.m_len = 1;
++	set_buffer_dctag(bh, 0, 0);
+ 
+ 	/*
+ 	 * first, we need to know whether the block is allocated already
+@@ -1882,6 +1902,8 @@ int ext4_da_get_block_prep(struct inode *inode, sector_t iblock,
+ 	}
+ 
+ 	map_bh(bh, inode->i_sb, map.m_pblk);
++	set_buffer_dctag(bh, map.m_dctag,
++			 ext4_dctag_w(inode->i_sb));
+ 	ext4_update_bh_state(bh, map.m_flags);
+ 
+ 	if (buffer_unwritten(bh)) {
+@@ -2094,6 +2116,7 @@ static int mpage_process_folio(struct mpage_da_data *mpd, struct folio *folio,
+ 			 */
+ 			mpd->map.m_len = 0;
+ 			mpd->map.m_flags = 0;
++			mpd->map.m_dctag = 0;
+ 			io_end_vec->size += io_end_size;
+ 
+ 			err = mpage_process_page_bufs(mpd, head, bh, lblk);
+@@ -2114,6 +2137,8 @@ static int mpage_process_folio(struct mpage_da_data *mpd, struct folio *folio,
+ 			clear_buffer_delay(bh);
+ 			bh->b_blocknr = pblock++;
+ 		}
++		set_buffer_dctag(bh, mpd->map.m_dctag,
++				 ext4_dctag_w(mpd->inode->i_sb));
+ 		clear_buffer_unwritten(bh);
+ 		io_end_size += (1 << blkbits);
+ 	} while (lblk++, (bh = bh->b_this_page) != head);
+@@ -2185,6 +2210,7 @@ static int mpage_map_and_submit_buffers(struct mpage_da_data *mpd)
+ 	/* Extent fully mapped and matches with page boundary. We are done. */
+ 	mpd->map.m_len = 0;
+ 	mpd->map.m_flags = 0;
++	mpd->map.m_dctag = 0;
+ 	return 0;
+ out:
+ 	folio_batch_release(&fbatch);
+@@ -3273,9 +3299,10 @@ static bool ext4_inode_datasync_dirty(struct inode *inode)
+ 
+ static void ext4_set_iomap(struct inode *inode, struct iomap *iomap,
+ 			   struct ext4_map_blocks *map, loff_t offset,
+-			   loff_t length, unsigned int flags)
++			   loff_t length, unsigned int flags, bool write_io)
+ {
+ 	u8 blkbits = inode->i_blkbits;
++	ext4_fsblk_t pblk;
+ 
+ 	/*
+ 	 * Writes that span EOF might trigger an I/O size update on completion,
+@@ -3311,13 +3338,21 @@ static void ext4_set_iomap(struct inode *inode, struct iomap *iomap,
+ 	 * been set first.
+ 	 */
+ 	if (map->m_flags & EXT4_MAP_UNWRITTEN) {
++		pblk = map->m_pblk;
++		if (write_io)
++			pblk = ext4_dctag_compose(inode->i_sb, pblk,
++						  map->m_dctag);
+ 		iomap->type = IOMAP_UNWRITTEN;
+-		iomap->addr = (u64) map->m_pblk << blkbits;
++		iomap->addr = (u64)pblk << blkbits;
+ 		if (flags & IOMAP_DAX)
+ 			iomap->addr += EXT4_SB(inode->i_sb)->s_dax_part_off;
+ 	} else if (map->m_flags & EXT4_MAP_MAPPED) {
++		pblk = map->m_pblk;
++		if (write_io)
++			pblk = ext4_dctag_compose(inode->i_sb, pblk,
++						  map->m_dctag);
+ 		iomap->type = IOMAP_MAPPED;
+-		iomap->addr = (u64) map->m_pblk << blkbits;
++		iomap->addr = (u64)pblk << blkbits;
+ 		if (flags & IOMAP_DAX)
+ 			iomap->addr += EXT4_SB(inode->i_sb)->s_dax_part_off;
+ 	} else if (map->m_flags & EXT4_MAP_DELAYED) {
+@@ -3391,8 +3426,9 @@ static int ext4_iomap_alloc(struct inode *inode, struct ext4_map_blocks *map,
+ }
+ 
+ 
+-static int ext4_iomap_begin(struct inode *inode, loff_t offset, loff_t length,
+-		unsigned flags, struct iomap *iomap, struct iomap *srcmap)
++static int __ext4_iomap_begin(struct inode *inode, loff_t offset,
++			      loff_t length, unsigned int flags, bool write_io,
++		struct iomap *iomap, struct iomap *srcmap)
+ {
+ 	int ret;
+ 	struct ext4_map_blocks map;
+@@ -3438,11 +3474,18 @@ static int ext4_iomap_begin(struct inode *inode, loff_t offset, loff_t length,
+ 	 */
+ 	map.m_len = fscrypt_limit_io_blocks(inode, map.m_lblk, map.m_len);
+ 
+-	ext4_set_iomap(inode, iomap, &map, offset, length, flags);
++	ext4_set_iomap(inode, iomap, &map, offset, length, flags, write_io);
+ 
+ 	return 0;
+ }
+ 
++static int ext4_iomap_begin(struct inode *inode, loff_t offset, loff_t length,
++			    unsigned int flags, struct iomap *iomap, struct iomap *srcmap)
++{
++	return __ext4_iomap_begin(inode, offset, length, flags,
++				  flags & IOMAP_WRITE, iomap, srcmap);
++}
++
+ static int ext4_iomap_overwrite_begin(struct inode *inode, loff_t offset,
+ 		loff_t length, unsigned flags, struct iomap *iomap,
+ 		struct iomap *srcmap)
+@@ -3454,7 +3497,8 @@ static int ext4_iomap_overwrite_begin(struct inode *inode, loff_t offset,
+ 	 * we are reading to save overhead of starting a transaction.
+ 	 */
+ 	flags &= ~IOMAP_WRITE;
+-	ret = ext4_iomap_begin(inode, offset, length, flags, iomap, srcmap);
++	ret = __ext4_iomap_begin(inode, offset, length, flags, true, iomap,
++				 srcmap);
+ 	WARN_ON_ONCE(!ret && iomap->type != IOMAP_MAPPED);
+ 	return ret;
+ }
+@@ -3548,7 +3592,7 @@ static int ext4_iomap_begin_report(struct inode *inode, loff_t offset,
+ 	if (ret < 0)
+ 		return ret;
+ set_iomap:
+-	ext4_set_iomap(inode, iomap, &map, offset, length, flags);
++	ext4_set_iomap(inode, iomap, &map, offset, length, flags, false);
+ 
+ 	return 0;
+ }
+@@ -3591,6 +3635,8 @@ static bool ext4_dirty_folio(struct address_space *mapping, struct folio *folio)
+ static int ext4_iomap_swap_activate(struct swap_info_struct *sis,
+ 				    struct file *file, sector_t *span)
+ {
++	if (ext4_dctag_armed(file_inode(file)->i_sb))
++		return -EOPNOTSUPP;
+ 	return iomap_swapfile_activate(sis, file, span,
+ 				       &ext4_iomap_report_ops);
+ }
+diff --git a/fs/ext4/ioctl.c b/fs/ext4/ioctl.c
+index 7b9ce71c1c8150a5701ff82d6bbc1d45bb506d56..aa72fde134bb08e6ef8ea859d05e93c1ca494ef5 100644
+--- a/fs/ext4/ioctl.c
++++ b/fs/ext4/ioctl.c
+@@ -23,6 +23,7 @@
+ #include <linux/uuid.h>
+ #include "ext4_jbd2.h"
+ #include "ext4.h"
++#include "dctag.h"
+ #include <linux/fsmap.h>
+ #include "fsmap.h"
+ #include <trace/events/ext4.h>
+@@ -130,6 +131,8 @@ static int ext4_update_backup_sb(struct super_block *sb,
+ 	bh = ext4_sb_bread(sb, sb_block, 0);
+ 	if (IS_ERR(bh))
+ 		return PTR_ERR(bh);
++	if (ext4_dctag_armed(sb))
++		set_buffer_dctag(bh, EXT4_DCTAG_META_PERM, ext4_dctag_w(sb));
+ 
+ 	if (handle) {
+ 		BUFFER_TRACE(bh, "get_write_access");
+@@ -598,6 +601,12 @@ static int ext4_ioctl_setflags(struct inode *inode,
+ 		goto flags_out;
+ 
+ 	oldflags = ei->i_flags;
++	if (ext4_dctag_armed(sb) &&
++	    ((flags ^ oldflags) &
++	     (EXT4_JOURNAL_DATA_FL | EXT4_EXTENTS_FL | EXT4_DAX_FL))) {
++		err = -EOPNOTSUPP;
++		goto flags_out;
++	}
+ 	/*
+ 	 * The JOURNAL_DATA flag can only be changed by
+ 	 * the relevant capability.
+@@ -946,6 +955,9 @@ static long ext4_ioctl_group_add(struct file *file,
+ 	struct super_block *sb = file_inode(file)->i_sb;
+ 	int err, err2=0;
+ 
++	if (ext4_dctag_armed(sb))
++		return -EOPNOTSUPP;
++
+ 	err = ext4_resize_begin(sb);
+ 	if (err)
+ 		return err;
+@@ -1292,6 +1304,8 @@ static long __ext4_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
+ 		ext4_fsblk_t n_blocks_count;
+ 		int err, err2=0;
+ 
++		if (ext4_dctag_armed(sb))
++			return -EOPNOTSUPP;
+ 		err = ext4_resize_begin(sb);
+ 		if (err)
+ 			return err;
+@@ -1332,6 +1346,8 @@ static long __ext4_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
+ 		struct move_extent me;
+ 		int err;
+ 
++		if (ext4_dctag_armed(sb))
++			return -EOPNOTSUPP;
+ 		if (!(filp->f_mode & FMODE_READ) ||
+ 		    !(filp->f_mode & FMODE_WRITE))
+ 			return -EBADF;
+@@ -1385,6 +1401,8 @@ static long __ext4_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
+ 	case EXT4_IOC_MIGRATE:
+ 	{
+ 		int err;
++		if (ext4_dctag_armed(sb))
++			return -EOPNOTSUPP;
+ 		if (!inode_owner_or_capable(idmap, inode))
+ 			return -EACCES;
+ 
+@@ -1421,6 +1439,8 @@ static long __ext4_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
+ 	case EXT4_IOC_SWAP_BOOT:
+ 	{
+ 		int err;
++		if (ext4_dctag_armed(sb))
++			return -EOPNOTSUPP;
+ 		if (!(filp->f_mode & FMODE_WRITE))
+ 			return -EBADF;
+ 		err = mnt_want_write_file(filp);
+@@ -1436,6 +1456,8 @@ static long __ext4_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
+ 		int err = 0, err2 = 0;
+ 		ext4_group_t o_group = EXT4_SB(sb)->s_groups_count;
+ 
++		if (ext4_dctag_armed(sb))
++			return -EOPNOTSUPP;
+ 		if (copy_from_user(&n_blocks_count, (__u64 __user *)arg,
+ 				   sizeof(__u64))) {
+ 			return -EFAULT;
+@@ -1575,6 +1597,22 @@ static long __ext4_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
+ 
+ 	case EXT4_IOC_GET_ES_CACHE:
+ 		return ext4_ioctl_get_es_cache(filp, arg);
++	case EXT4_IOC_GET_DCTAG_MAP: {
++		struct ext4_dctag_map dmap;
++		int err;
++
++		if (copy_from_user(&dmap,
++				   (struct ext4_dctag_map __user *)arg,
++				   sizeof(dmap)))
++			return -EFAULT;
++		err = ext4_dctag_get_map(inode, &dmap);
++		if (err)
++			return err;
++		if (copy_to_user((struct ext4_dctag_map __user *)arg,
++				 &dmap, sizeof(dmap)))
++			return -EFAULT;
++		return 0;
++	}
+ 
+ 	case EXT4_IOC_SHUTDOWN:
+ 		return ext4_ioctl_shutdown(sb, arg);
+@@ -1683,6 +1721,7 @@ long ext4_compat_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
+ 	case EXT4_IOC_CLEAR_ES_CACHE:
+ 	case EXT4_IOC_GETSTATE:
+ 	case EXT4_IOC_GET_ES_CACHE:
++	case EXT4_IOC_GET_DCTAG_MAP:
+ 	case EXT4_IOC_CHECKPOINT:
+ 	case FS_IOC_GETFSLABEL:
+ 	case FS_IOC_SETFSLABEL:
+diff --git a/fs/ext4/migrate.c b/fs/ext4/migrate.c
+index 1b0dfd963d3f01992dc70893849fd4c701c30ef7..1e8e51226ebbabb792956fdf5fe2f7e43d3368f3 100644
+--- a/fs/ext4/migrate.c
++++ b/fs/ext4/migrate.c
+@@ -420,6 +420,9 @@ int ext4_ext_migrate(struct inode *inode)
+ 	uid_t owner[2];
+ 	int alloc_ctx;
+ 
++	if (ext4_dctag_armed(inode->i_sb))
++		return -EOPNOTSUPP;
++
+ 	/*
+ 	 * If the filesystem does not support extents, or the inode
+ 	 * already is extent-based, error out.
+@@ -608,6 +611,9 @@ int ext4_ind_migrate(struct inode *inode)
+ 	int				ret, ret2 = 0;
+ 	int				alloc_ctx;
+ 
++	if (ext4_dctag_armed(inode->i_sb))
++		return -EOPNOTSUPP;
++
+ 	if (!ext4_has_feature_extents(inode->i_sb) ||
+ 	    (!ext4_test_inode_flag(inode, EXT4_INODE_EXTENTS)))
+ 		return -EINVAL;
+diff --git a/fs/ext4/move_extent.c b/fs/ext4/move_extent.c
+index 898443e98efc9e81d9db67a7d000eea2533d0ad8..0063aa66c64adef0735da063aa6fbc296a7ab396 100644
+--- a/fs/ext4/move_extent.c
++++ b/fs/ext4/move_extent.c
+@@ -572,6 +572,9 @@ ext4_move_extents(struct file *o_filp, struct file *d_filp, __u64 orig_blk,
+ 	ext4_lblk_t d_start = donor_blk;
+ 	int ret;
+ 
++	if (ext4_dctag_armed(orig_inode->i_sb))
++		return -EOPNOTSUPP;
++
+ 	if (orig_inode->i_sb != donor_inode->i_sb) {
+ 		ext4_debug("ext4 move extent: The argument files "
+ 			"should be in same FS [ino:orig %lu, donor %lu]\n",
+diff --git a/fs/ext4/page-io.c b/fs/ext4/page-io.c
+index 69b8a7221a2b19cf14a0a701cb06488f5bdbd478..adf0a6b89303f671d42b25a5fb1c481f91798754 100644
+--- a/fs/ext4/page-io.c
++++ b/fs/ext4/page-io.c
+@@ -385,6 +385,7 @@ void ext4_io_submit_init(struct ext4_io_submit *io,
+ 	io->io_wbc = wbc;
+ 	io->io_bio = NULL;
+ 	io->io_end = NULL;
++	io->io_dctag = 0;
+ }
+ 
+ static void io_submit_init_bio(struct ext4_io_submit *io,
+@@ -398,11 +399,13 @@ static void io_submit_init_bio(struct ext4_io_submit *io,
+ 	 */
+ 	bio = bio_alloc(bh->b_bdev, BIO_MAX_VECS, REQ_OP_WRITE, GFP_NOIO);
+ 	fscrypt_set_bio_crypt_ctx_bh(bio, bh, GFP_NOIO);
+-	bio->bi_iter.bi_sector = bh->b_blocknr * (bh->b_size >> 9);
++	bio->bi_iter.bi_sector =
++		buffer_dctag_blocknr(bh, REQ_OP_WRITE) * (bh->b_size >> 9);
+ 	bio->bi_end_io = ext4_end_bio;
+ 	bio->bi_private = ext4_get_io_end(io->io_end);
+ 	io->io_bio = bio;
+ 	io->io_next_block = bh->b_blocknr;
++	io->io_dctag = buffer_dctag(bh);
+ 	wbc_init_bio(io->io_wbc, bio);
+ }
+ 
+@@ -413,6 +416,7 @@ static void io_submit_add_bh(struct ext4_io_submit *io,
+ 			     struct buffer_head *bh)
+ {
+ 	if (io->io_bio && (bh->b_blocknr != io->io_next_block ||
++			   buffer_dctag(bh) != io->io_dctag ||
+ 			   !fscrypt_mergeable_bio_bh(io->io_bio, bh))) {
+ submit_and_retry:
+ 		ext4_io_submit(io);
+diff --git a/fs/ext4/super.c b/fs/ext4/super.c
+index a50e5c31b937820ce6d178c28800e380da3f5bed..d4b15883b1e2b57b52fbe0111774ffd0909fe0c7 100644
+--- a/fs/ext4/super.c
++++ b/fs/ext4/super.c
+@@ -50,6 +50,7 @@
+ #include <linux/fs_parser.h>
+ 
+ #include "ext4.h"
++#include "dctag.h"
+ #include "ext4_extents.h"	/* Needed for trace points definition */
+ #include "ext4_jbd2.h"
+ #include "xattr.h"
+@@ -237,6 +238,9 @@ static struct buffer_head *__ext4_sb_bread_gfp(struct super_block *sb,
+ 	bh = sb_getblk_gfp(sb, block, gfp);
+ 	if (bh == NULL)
+ 		return ERR_PTR(-ENOMEM);
++	set_buffer_dctag(bh,
++			 ext4_dctag_armed(sb) ? EXT4_DCTAG_META_DYN : 0,
++			  ext4_dctag_w(sb));
+ 	if (ext4_buffer_uptodate(bh))
+ 		return bh;
+ 
+@@ -781,6 +785,9 @@ static void update_super_work(struct work_struct *work)
+ 			call_notify_err = true;
+ 
+ 		ext4_update_super(sbi->s_sb);
++		if (ext4_dctag_armed(sbi->s_sb))
++			set_buffer_dctag(sbh, EXT4_DCTAG_META_PERM,
++					 ext4_dctag_w(sbi->s_sb));
+ 		if (buffer_write_io_error(sbh) || !buffer_uptodate(sbh)) {
+ 			ext4_msg(sbi->s_sb, KERN_ERR, "previous I/O error to "
+ 				 "superblock detected");
+@@ -1404,6 +1411,10 @@ static struct inode *ext4_alloc_inode(struct super_block *sb)
+ 
+ 	inode_set_iversion(&ei->vfs_inode, 1);
+ 	ei->i_flags = 0;
++#ifdef CONFIG_EXT4_DCTAG
++	ei->i_dctag_name = 0;
++	ei->i_dctag_leaf = 0;
++#endif
+ 	spin_lock_init(&ei->i_raw_lock);
+ 	ei->i_prealloc_node = RB_ROOT;
+ 	atomic_set(&ei->i_prealloc_active, 0);
+@@ -1678,6 +1689,9 @@ enum {
+ 	Opt_max_dir_size_kb, Opt_nojournal_checksum, Opt_nombcache,
+ 	Opt_no_prefetch_block_bitmaps, Opt_mb_optimize_scan,
+ 	Opt_errors, Opt_data, Opt_data_err, Opt_jqfmt, Opt_dax_type,
++#ifdef CONFIG_EXT4_DCTAG
++	Opt_dctag, Opt_dctag_name, Opt_dctag_leaf,
++#endif
+ #ifdef CONFIG_EXT4_DEBUG
+ 	Opt_fc_debug_max_replay, Opt_fc_debug_force
+ #endif
+@@ -1810,6 +1824,11 @@ static const struct fs_parameter_spec ext4_param_specs[] = {
+ 	fsparam_flag	("inlinecrypt",		Opt_inlinecrypt),
+ 	fsparam_flag	("nombcache",		Opt_nombcache),
+ 	fsparam_flag	("no_mbcache",		Opt_nombcache),	/* for backward compatibility */
++#ifdef CONFIG_EXT4_DCTAG
++	fsparam_flag("dctag", Opt_dctag),
++	fsparam_flag("dctag_name", Opt_dctag_name),
++	fsparam_flag("dctag_leaf", Opt_dctag_leaf),
++#endif
+ 	fsparam_flag	("prefetch_block_bitmaps",
+ 						Opt_removed),
+ 	fsparam_flag	("no_prefetch_block_bitmaps",
+@@ -1989,6 +2008,11 @@ struct ext4_fs_context {
+ 	kuid_t		s_resuid;
+ 	kgid_t		s_resgid;
+ 	ext4_fsblk_t	s_sb_block;
++#ifdef CONFIG_EXT4_DCTAG
++	bool		dctag_req;
++	bool		dctag_name_en;
++	bool		dctag_leaf_en;
++#endif
+ };
+ 
+ static void ext4_fc_free(struct fs_context *fc)
+@@ -2167,6 +2191,23 @@ static int ext4_parse_param(struct fs_context *fc, struct fs_parameter *param)
+ 	}
+ 
+ 	switch (token) {
++#ifdef CONFIG_EXT4_DCTAG
++	case Opt_dctag:
++	case Opt_dctag_name:
++	case Opt_dctag_leaf:
++		if (is_remount) {
++			ext4_msg(NULL, KERN_ERR,
++				 "DCTAG mount options are immutable on remount");
++			return -EINVAL;
++		}
++		if (token == Opt_dctag)
++			ctx->dctag_req = true;
++		else if (token == Opt_dctag_name)
++			ctx->dctag_name_en = true;
++		else
++			ctx->dctag_leaf_en = true;
++		return 0;
++#endif
+ #ifdef CONFIG_QUOTA
+ 	case Opt_usrjquota:
+ 		if (!*param->string)
+@@ -3011,6 +3052,16 @@ static int _ext4_show_options(struct seq_file *seq, struct super_block *sb,
+ 	if (test_opt(sb, DATA_ERR_ABORT))
+ 		SEQ_OPTS_PUTS("data_err=abort");
+ 
++#ifdef CONFIG_EXT4_DCTAG
++	/* Print effective armed state, never a request that failed admission. */
++	if (sbi->s_dctag_bits)
++		SEQ_OPTS_PUTS("dctag");
++	if (sbi->s_dctag_bits && sbi->s_dctag_name_en)
++		SEQ_OPTS_PUTS("dctag_name");
++	if (sbi->s_dctag_bits && sbi->s_dctag_leaf_en)
++		SEQ_OPTS_PUTS("dctag_leaf");
++#endif
++
+ 	fscrypt_show_test_dummy_encryption(seq, sep, sb);
+ 
+ 	if (sb->s_flags & SB_INLINECRYPT)
+@@ -5324,6 +5375,17 @@ static int __ext4_fill_super(struct fs_context *fc, struct super_block *sb)
+ 	if (err)
+ 		goto failed_mount;
+ 
++#ifdef CONFIG_EXT4_DCTAG
++	/* Must run before MMP startup, journal load/recovery, or orphan cleanup. */
++	if (ctx->dctag_req) {
++		err = ext4_dctag_prepare_mount(sb, ctx->dctag_name_en,
++					       ctx->dctag_leaf_en,
++					       ctx->spec & EXT4_SPEC_JOURNAL_DEV);
++		if (err)
++			goto failed_mount;
++	}
++#endif
++
+ 	timer_setup(&sbi->s_err_report, print_daily_error_info, 0);
+ 	spin_lock_init(&sbi->s_error_lock);
+ 	INIT_WORK(&sbi->s_sb_upd_work, update_super_work);
+@@ -6016,6 +6078,7 @@ static int ext4_load_journal(struct super_block *sb,
+ 		if (IS_ERR(journal))
+ 			return PTR_ERR(journal);
+ 	}
++	ext4_dctag_bind_journal(sb, journal);
+ 
+ 	journal_dev_ro = bdev_read_only(journal->j_dev);
+ 	really_read_only = bdev_read_only(sb->s_bdev) | journal_dev_ro;
+@@ -6196,6 +6259,9 @@ static int ext4_commit_super(struct super_block *sb)
+ 		return -EINVAL;
+ 
+ 	ext4_update_super(sb);
++	if (ext4_dctag_armed(sb))
++		set_buffer_dctag(sbh, EXT4_DCTAG_META_PERM,
++				 ext4_dctag_w(sb));
+ 
+ 	lock_buffer(sbh);
+ 	/* Buffer got discarded which means block device got invalidated */
+diff --git a/fs/jbd2/checkpoint.c b/fs/jbd2/checkpoint.c
+index b3971e91e8eb8059178b9994a27fc62d101f9efe..781da0c261e562d7ab11577c8c520cee50684ab5 100644
+--- a/fs/jbd2/checkpoint.c
++++ b/fs/jbd2/checkpoint.c
+@@ -130,8 +130,10 @@ __flush_batch(journal_t *journal, int *batch_count)
+ 	struct blk_plug plug;
+ 
+ 	blk_start_plug(&plug);
+-	for (i = 0; i < *batch_count; i++)
++	for (i = 0; i < *batch_count; i++) {
++		jbd2_buffer_set_home_dctag(journal, journal->j_chkpt_bhs[i]);
+ 		write_dirty_buffer(journal->j_chkpt_bhs[i], REQ_SYNC);
++	}
+ 	blk_finish_plug(&plug);
+ 
+ 	for (i = 0; i < *batch_count; i++) {
+diff --git a/fs/jbd2/journal.c b/fs/jbd2/journal.c
+index d8084b31b3610a446a03089e7564806e8588f2fc..141c48d7e18b3e975b741559b124d4732a06a825 100644
+--- a/fs/jbd2/journal.c
++++ b/fs/jbd2/journal.c
+@@ -412,6 +412,7 @@ int jbd2_journal_write_metadata_buffer(transaction_t *transaction,
+ 	new_bh->b_size = bh_in->b_size;
+ 	new_bh->b_bdev = journal->j_dev;
+ 	new_bh->b_blocknr = blocknr;
++	jbd2_buffer_set_log_dctag(journal, new_bh);
+ 	new_bh->b_private = bh_in;
+ 	set_buffer_mapped(new_bh);
+ 	set_buffer_dirty(new_bh);
+@@ -975,6 +976,7 @@ jbd2_journal_get_descriptor_buffer(transaction_t *transaction, int type)
+ 	header->h_magic = cpu_to_be32(JBD2_MAGIC_NUMBER);
+ 	header->h_blocktype = cpu_to_be32(type);
+ 	header->h_sequence = cpu_to_be32(transaction->t_tid);
++	jbd2_buffer_set_log_dctag(journal, bh);
+ 	set_buffer_uptodate(bh);
+ 	unlock_buffer(bh);
+ 	BUFFER_TRACE(bh, "return this buffer");
+@@ -1455,6 +1457,8 @@ static int journal_load_superblock(journal_t *journal)
+ 
+ 	bh = getblk_unmovable(journal->j_dev, journal->j_blk_offset,
+ 			      journal->j_blocksize);
++	if (bh)
++		jbd2_buffer_set_log_dctag(journal, bh);
+ 	if (bh)
+ 		err = bh_read(bh, 0);
+ 	if (!bh || err < 0) {
+@@ -3154,4 +3158,3 @@ MODULE_DESCRIPTION("Generic filesystem journal-writing module");
+ MODULE_LICENSE("GPL");
+ module_init(journal_init);
+ module_exit(journal_exit);
+-
+diff --git a/fs/jbd2/recovery.c b/fs/jbd2/recovery.c
+index 9192be7c19d835b548e7efdcba642093cca7d8e6..98c94f89ddd3f0e3f7fb7acc2640ed34a2a7d89f 100644
+--- a/fs/jbd2/recovery.c
++++ b/fs/jbd2/recovery.c
+@@ -553,6 +553,7 @@ static __always_inline int jbd2_do_replay(journal_t *journal,
+ 				brelse(obh);
+ 				return -ENOMEM;
+ 			}
++			jbd2_buffer_set_home_dctag(journal, nbh);
+ 
+ 			lock_buffer(nbh);
+ 			memcpy(nbh->b_data, obh->b_data, journal->j_blocksize);
+diff --git a/fs/mpage.c b/fs/mpage.c
+index 82aecf37274379bf7cac087e88e471e8b5283feb..6cdcb06b0f9a09deba6ef4273ece737c53c8a8fb 100644
+--- a/fs/mpage.c
++++ b/fs/mpage.c
+@@ -119,6 +119,8 @@ static void map_buffer_to_folio(struct folio *folio, struct buffer_head *bh,
+ 	do {
+ 		if (block == page_block) {
+ 			page_bh->b_state = bh->b_state;
++			set_buffer_dctag(page_bh, buffer_dctag(bh),
++					 buffer_dctag_w(bh));
+ 			page_bh->b_bdev = bh->b_bdev;
+ 			page_bh->b_blocknr = bh->b_blocknr;
+ 			break;
+diff --git a/include/linux/buffer_head.h b/include/linux/buffer_head.h
+index 932139c5d46f5dea558469d3a972da0322b426a0..ba8d50769e44d39c9890a20356c2e6a84c7235c9 100644
+--- a/include/linux/buffer_head.h
++++ b/include/linux/buffer_head.h
+@@ -34,6 +34,9 @@ enum bh_state_bits {
+ 	BH_Meta,	/* Buffer contains metadata */
+ 	BH_Prio,	/* Buffer should be submitted with REQ_PRIO */
+ 	BH_Defer_Completion, /* Defer AIO completion to workqueue */
++#ifdef CONFIG_EXT4_DCTAG
++	BH_DctagValid,	/* b_dctag and b_dctag_w are initialized */
++#endif
+ 
+ 	BH_PrivateStart,/* not a state bit, but the first bit available
+ 			 * for private allocation by other entities
+@@ -67,6 +70,10 @@ struct buffer_head {
+ 	sector_t b_blocknr;		/* start block number */
+ 	size_t b_size;			/* size of mapping */
+ 	char *b_data;			/* pointer to data within the page */
++#ifdef CONFIG_EXT4_DCTAG
++	u8 b_dctag;			/* write-only address tag sidecar */
++	u8 b_dctag_w;			/* key width in b_blocknr units */
++#endif
+ 
+ 	struct block_device *b_bdev;
+ 	bh_end_io_t *b_end_io;		/* I/O completion */
+@@ -80,6 +87,63 @@ struct buffer_head {
+ 					 * buffers in the page */
+ };
+ 
++#ifdef CONFIG_EXT4_DCTAG
++static inline void set_buffer_dctag(struct buffer_head *bh, u8 tag, u8 w)
++{
++	bh->b_dctag = tag;
++	bh->b_dctag_w = tag ? w : 0;
++	if (tag)
++		set_bit(BH_DctagValid, &bh->b_state);
++	else
++		clear_bit(BH_DctagValid, &bh->b_state);
++}
++
++static inline u8 buffer_dctag(const struct buffer_head *bh)
++{
++	return test_bit(BH_DctagValid, &bh->b_state) ? bh->b_dctag : 0;
++}
++
++static inline u8 buffer_dctag_w(const struct buffer_head *bh)
++{
++	return test_bit(BH_DctagValid, &bh->b_state) ? bh->b_dctag_w : 0;
++}
++
++static inline sector_t buffer_dctag_blocknr(const struct buffer_head *bh,
++					    enum req_op op)
++{
++	sector_t block = bh->b_blocknr;
++	u8 tag = buffer_dctag(bh);
++	u8 w = buffer_dctag_w(bh);
++
++	if (op != REQ_OP_WRITE || !tag)
++		return block;
++	if (WARN_ON_ONCE(!w || tag == U8_MAX || block >> w))
++		return block;
++	block |= (sector_t)tag << w;
++	return block;
++}
++#else
++static inline void set_buffer_dctag(struct buffer_head *bh, u8 tag, u8 w)
++{
++}
++
++static inline u8 buffer_dctag(const struct buffer_head *bh)
++{
++	return 0;
++}
++
++static inline u8 buffer_dctag_w(const struct buffer_head *bh)
++{
++	return 0;
++}
++
++static inline sector_t buffer_dctag_blocknr(const struct buffer_head *bh,
++					    enum req_op op)
++{
++	return bh->b_blocknr;
++}
++#endif
++
+ /*
+  * macro tricks to expand the set_buffer_foo(), clear_buffer_foo()
+  * and buffer_foo() functions.
+diff --git a/include/linux/jbd2.h b/include/linux/jbd2.h
+index 561025b4f3d91da4c07918d79e0ea1a8d1899f7a..e7d94261b07e3cfa7f49377c9d6c6a3642d27307 100644
+--- a/include/linux/jbd2.h
++++ b/include/linux/jbd2.h
+@@ -993,6 +993,15 @@ struct journal_s
+ 	 */
+ 	struct block_device	*j_fs_dev;
+ 
++#ifdef CONFIG_EXT4_DCTAG
++	/* Optional write-address sidecars supplied by the client filesystem. */
++	u8			j_dctag_w;
++	u8			j_dctag_log;
++	u8			j_dctag_home;
++	u8			j_dctag_perm;
++	sector_t		j_dctag_perm_block;
++#endif
++
+ 	/**
+ 	 * @j_fs_dev_wb_err:
+ 	 *
+@@ -1295,6 +1304,69 @@ struct journal_s
+ 	int (*j_bmap)(struct journal_s *journal, sector_t *block);
+ };
+ 
++#ifdef CONFIG_EXT4_DCTAG
++static inline void jbd2_journal_set_dctag(journal_t *journal, u8 w,
++					  u8 log_tag, u8 home_tag,
++					  u8 perm_tag, sector_t perm_block)
++{
++	journal->j_dctag_w = w;
++	journal->j_dctag_log = log_tag;
++	journal->j_dctag_home = home_tag;
++	journal->j_dctag_perm = perm_tag;
++	journal->j_dctag_perm_block = perm_block;
++}
++
++static inline void jbd2_buffer_set_log_dctag(journal_t *journal,
++					     struct buffer_head *bh)
++{
++	if (!journal->j_dctag_log) {
++		set_buffer_dctag(bh, 0, 0);
++		return;
++	}
++	if (WARN_ON_ONCE(journal->j_dev != journal->j_fs_dev ||
++			 bh->b_bdev != journal->j_dev)) {
++		set_buffer_dctag(bh, 0, 0);
++		return;
++	}
++	set_buffer_dctag(bh, journal->j_dctag_log, journal->j_dctag_w);
++}
++
++static inline void jbd2_buffer_set_home_dctag(journal_t *journal,
++					      struct buffer_head *bh)
++{
++	u8 tag = journal->j_dctag_home;
++
++	if (!tag) {
++		set_buffer_dctag(bh, 0, 0);
++		return;
++	}
++	if (WARN_ON_ONCE(bh->b_bdev != journal->j_fs_dev)) {
++		set_buffer_dctag(bh, 0, 0);
++		return;
++	}
++	if (bh->b_blocknr == journal->j_dctag_perm_block ||
++	    buffer_dctag(bh) == journal->j_dctag_perm)
++		tag = journal->j_dctag_perm;
++	set_buffer_dctag(bh, tag, journal->j_dctag_w);
++}
++#else
++static inline void jbd2_journal_set_dctag(journal_t *journal, u8 w,
++					  u8 log_tag, u8 home_tag,
++					  u8 perm_tag, sector_t perm_block)
++{
++}
++
++static inline void jbd2_buffer_set_log_dctag(journal_t *journal,
++					     struct buffer_head *bh)
++{
++}
++
++static inline void jbd2_buffer_set_home_dctag(journal_t *journal,
++					      struct buffer_head *bh)
++{
++}
++#endif
++
+ #define jbd2_might_wait_for_commit(j) \
+ 	do { \
+ 		rwsem_acquire(&j->j_trans_commit_map, 0, 0, _THIS_IP_); \
+diff --git a/include/uapi/linux/ext4.h b/include/uapi/linux/ext4.h
+index 1c4c2dd29112cda9f7dc91d917492cffc33ee524..2351eab0299d1e4a0d6179b0b18e5356d01a8b7f 100644
+--- a/include/uapi/linux/ext4.h
++++ b/include/uapi/linux/ext4.h
+@@ -33,6 +33,7 @@
+ #define EXT4_IOC_CHECKPOINT		_IOW('f', 43, __u32)
+ #define EXT4_IOC_GETFSUUID		_IOR('f', 44, struct fsuuid)
+ #define EXT4_IOC_SETFSUUID		_IOW('f', 44, struct fsuuid)
++#define EXT4_IOC_GET_DCTAG_MAP		_IOWR('f', 45, struct ext4_dctag_map)
+ 
+ #define EXT4_IOC_SHUTDOWN _IOR('X', 125, __u32)
+ 
+@@ -78,6 +79,23 @@ struct fsuuid {
+ 	__u8        fsu_uuid[];
+ };
+ 
++/*
++ * Read-only raw extent diagnostic.  dm_lblk is the input cursor.  On
++ * success it is advanced to the first mapped block at or after that cursor;
++ * dm_key and dm_len describe the remaining physical run from dm_lblk.
++ */
++struct ext4_dctag_map {
++	__u64 dm_inode;
++	__u64 dm_lblk;
++	__u64 dm_key;
++	__u32 dm_len;
++	__u32 dm_flags;
++	__u8 dm_tag;
++	__u8 dm_reserved[7];
++};
++
++#define EXT4_DCTAG_MAP_UNWRITTEN	0x00000001
++
+ /*
+  * Structure for EXT4_IOC_MOVE_EXT
+  */

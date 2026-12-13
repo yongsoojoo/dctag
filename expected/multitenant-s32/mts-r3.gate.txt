@@ -1,0 +1,4 @@
+kafka: [fallback] 0 parsable lines but 0 completions and 0 x 20971520 tokens (expected 8 of each); MB/s 2.18 derived from 9407 s producer wall (cap 3.00, gate >= 2.85)
+db_bench: whole-churn 50415000 ops / 8846 s = 5699 ops/s ; window 46186000 ops / 8245 s = 5602 ops/s ; own cap 32768 ops/s, gate < 16384
+rocksdb: Stopping writes 899, Stalling writes 1576 ; broker ERROR 3 ; churn producer exceptions 14878 ; identity PASS
+GATE FAIL:cap,churn-exceptions

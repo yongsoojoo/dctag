@@ -1,0 +1,35 @@
+wl	label	kind	share	W	removed	perm_mean	perm_sd	rung
+d60f	RocksDB fill	untagged		3.11096	0			
+d60f	RocksDB fill	correct	0	2.46581	30.5618			
+d60f	RocksDB fill	scattered	1.0002	2.5409	27.0048	26.6944	0.835269	0.01
+d60f	RocksDB fill	scattered	4.9788	2.81403	14.0662	12.926	1.34571	0.05
+d60f	RocksDB fill	scattered	9.9952	3.14568	-1.64478	-3.12887	1.31366	0.10
+d60f	RocksDB fill	scattered	20.0078	3.68683	-27.2801	-28.8952	1.01363	0.20
+d60f	RocksDB fill	scattered	39.9864	4.23062	-53.0404	-56.5889	1.38836	0.40
+d60f	RocksDB fill	scattered	49.9568	4.40782	-61.4349	-63.7686	1.61197	0.50
+d60f	RocksDB fill	scattered	59.9437	4.51534	-66.528	-66.7563	0.761104	0.60
+d60f	RocksDB fill	scattered	79.9808	4.55599	-68.4536	-71.0309	1.72585	0.80
+d60f	RocksDB fill	merged	8.0987	2.49856	29.0106	29.2715	0.510863	a1
+d60f	RocksDB fill	merged	16.2122	2.50524	28.6941	27.3964	0.844399	a2
+d60f	RocksDB fill	merged	30.8248	2.56017	26.0919	25.664	0.49825	a3
+d60f	RocksDB fill	merged	32.2359	2.49415	29.2193	28.8029	0.516382	b1
+d60f	RocksDB fill	merged	46.8486	2.58648	24.8458	23.4369	1.1256	b2
+d60f	RocksDB fill	merged	54.9473	2.91366	9.34643	9.6363	1.10902	b3
+d60f	RocksDB fill	merged	63.0607	3.11195	-0.0467922	-0.83632	1.15567	a4
+kdct	Kafka	untagged		1.50042	0			
+kdct	Kafka	correct	0	1.00052	99.8961			
+kdct	Kafka	scattered	0.9953	1.0029	99.4199	99.4063	0.0113796	0.01
+kdct	Kafka	scattered	4.9553	1.01598	96.8068	96.731	0.057184	0.05
+kdct	Kafka	scattered	9.9461	1.03879	92.2492	92.4039	0.0770341	0.10
+kdct	Kafka	scattered	19.9376	1.10585	78.8474	77.6329	0.548672	0.20
+kdct	Kafka	scattered	39.9589	1.42016	16.0389	13.5653	1.1919	0.40
+kdct	Kafka	scattered	49.8661	1.5647	-12.8446	-16.653	1.26965	0.50
+kdct	Kafka	scattered	59.8953	1.65429	-30.7466	-28.4123	2.03918	0.60
+kdct	Kafka	scattered	79.9274	1.64545	-28.9818	-28.6132	2.22374	0.80
+kdct	Kafka	merged	12.4782	1.00091	99.8183	99.8178	0.00175719	k2
+kdct	Kafka	merged	24.9564	1.12189	75.6417	76.0071	1.04407	k3
+kdct	Kafka	merged	37.4346	1.17386	65.2569	65.3619	0.526935	k4
+kdct	Kafka	merged	49.9128	1.32214	35.6257	34.5045	1.05326	k5
+kdct	Kafka	merged	62.391	1.40365	19.338	20.9401	0.03313	k6
+kdct	Kafka	merged	74.8692	1.4922	1.64266	2.8137	1.57935	k7
+kdct	Kafka	merged	87.3473	1.51	-1.91289	-1.5566	0.571912	k8

@@ -1,0 +1,167 @@
+diff --git a/db/builder.cc b/db/builder.cc
+index 08a9fec..c318d99 100644
+--- a/db/builder.cc
++++ b/db/builder.cc
+@@ -103,6 +103,12 @@ Status BuildTable(
+ 
+   std::string fname = TableFileName(ioptions.cf_paths, meta->fd.GetNumber(),
+                                     meta->fd.GetPathId());
++  // dctag transport: create under the level-tagged name, rename back
++  // below once the data is on disk and before anything reads the file by its
++  // canonical name.  Empty suffix == transport off == plain canonical name.
++  // disk_fname is whatever the file is called *right now*; it becomes fname
++  // once the rename lands, and the cleanup path below follows it either way.
++  std::string disk_fname = fname + DcTagLevelSuffix(tboptions.level_at_creation);
+   std::vector<std::string> blob_file_paths;
+   std::string file_checksum = kUnknownFileChecksum;
+   std::string file_checksum_func_name = kUnknownFileChecksumFuncName;
+@@ -145,7 +151,7 @@ Status BuildTable(
+       bool use_direct_writes = file_options.use_direct_writes;
+       TEST_SYNC_POINT_CALLBACK("BuildTable:create_file", &use_direct_writes);
+ #endif  // !NDEBUG
+-      IOStatus io_s = NewWritableFile(fs, fname, &file, file_options);
++      IOStatus io_s = NewWritableFile(fs, disk_fname, &file, file_options);
+       assert(s.ok());
+       s = io_s;
+       if (io_status->ok()) {
+@@ -377,6 +383,17 @@ Status BuildTable(
+     if (s.ok() && io_status->ok() && !empty) {
+       *io_status = file_writer->Close(opts);
+     }
++    // dctag transport: the data is synced and the handle is closed, so
++    // every block has been allocated under the tagged name.  Rename before the
++    // read-back verification below, which resolves the path from the file
++    // number and would otherwise miss the file.  The kernel does not
++    // re-capture the tag on rename, so the inode keeps it.
++    if (s.ok() && io_status->ok() && !empty && disk_fname != fname) {
++      *io_status = fs->RenameFile(disk_fname, fname, opts, nullptr);
++      if (io_status->ok()) {
++        disk_fname = fname;
++      }
++    }
+     if (s.ok() && io_status->ok() && !empty) {
+       // Add the checksum information to file metadata.
+       meta->file_checksum = file_writer->GetFileChecksum();
+@@ -462,7 +479,7 @@ Status BuildTable(
+       if (prepare.ok()) {
+         // FIXME: track file for "slow" deletion, e.g. into the
+         // VersionSet::obsolete_files_ pipeline
+-        Status ignored = fs->DeleteFile(fname, opts, dbg);
++        Status ignored = fs->DeleteFile(disk_fname, opts, dbg);
+         ignored.PermitUncheckedError();
+       }
+       // Ensure we don't leak table cache entries when throwing away output
+diff --git a/db/compaction/compaction_job.cc b/db/compaction/compaction_job.cc
+index 852f9d1..dd09332 100644
+--- a/db/compaction/compaction_job.cc
++++ b/db/compaction/compaction_job.cc
+@@ -1614,6 +1614,30 @@ Status CompactionJob::FinishCompactionOutputFile(
+   IOStatus io_s = outputs.WriterSyncClose(s, db_options_.clock, stats_,
+                                           db_options_.use_fsync);
+ 
++  // dctag transport: the data is synced and the handle closed, so every
++  // block was allocated under the tagged name.  Rename back now -- everything
++  // downstream (the empty-output DeleteFile below, the listener event, and
++  // CompactionJob::Run's read-back verification) resolves the path from the
++  // file number.  The kernel does not re-capture the tag on rename.
++  const std::string dctag_suffix =
++      DcTagLevelSuffix(sub_compact->compaction->output_level());
++  if (!dctag_suffix.empty()) {
++    const std::string canonical = GetTableFileName(output_number);
++    IOOptions rename_opts;
++    IOStatus rename_s = fs_->RenameFile(canonical + dctag_suffix, canonical,
++                                        rename_opts, /*dbg=*/nullptr);
++    if (!rename_s.ok()) {
++      ROCKS_LOG_ERROR(db_options_.info_log,
++                      "[%s] [JOB %d] dctag rename failed for table #%" PRIu64
++                      ": %s",
++                      cfd->GetName().c_str(), job_id_, output_number,
++                      rename_s.ToString().c_str());
++      if (io_s.ok()) {
++        io_s = rename_s;
++      }
++    }
++  }
++
+   if (s.ok() && io_s.ok()) {
+     file_checksum = meta->file_checksum;
+     file_checksum_func_name = meta->file_checksum_func_name;
+@@ -1841,6 +1865,11 @@ Status CompactionJob::OpenCompactionOutputFile(SubcompactionState* sub_compact,
+   // no need to lock because VersionSet::next_file_number_ is atomic
+   uint64_t file_number = versions_->NewFileNumber();
+   std::string fname = GetTableFileName(file_number);
++  // dctag transport: create under the level-tagged name so the
++  // filesystem sees the output level at create time.  FinishCompactionOutputFile
++  // renames it back to fname before anything resolves the file by its number.
++  const std::string create_fname =
++      fname + DcTagLevelSuffix(sub_compact->compaction->output_level());
+   // Fire events.
+   ColumnFamilyData* cfd = sub_compact->compaction->column_family_data();
+   EventHelpers::NotifyTableFileCreationStarted(
+@@ -1869,7 +1898,8 @@ Status CompactionJob::OpenCompactionOutputFile(SubcompactionState* sub_compact,
+   fo_copy.temperature = temperature;
+ 
+   Status s;
+-  IOStatus io_s = NewWritableFile(fs_.get(), fname, &writable_file, fo_copy);
++  IOStatus io_s =
++      NewWritableFile(fs_.get(), create_fname, &writable_file, fo_copy);
+   s = io_s;
+   if (sub_compact->io_status.ok()) {
+     sub_compact->io_status = io_s;
+diff --git a/file/filename.cc b/file/filename.cc
+index 45cbf9d..4f8c5cc 100644
+--- a/file/filename.cc
++++ b/file/filename.cc
+@@ -11,6 +11,7 @@
+ #include <cctype>
+ #include <cinttypes>
+ #include <cstdio>
++#include <cstdlib>
+ #include <vector>
+ 
+ #include "file/file_util.h"
+@@ -149,6 +150,21 @@ std::string TableFileName(const std::vector<DbPath>& db_paths, uint64_t number,
+   return MakeTableFileName(path, number);
+ }
+ 
++std::string DcTagLevelSuffix(int level) {
++  static const bool enabled = [] {
++    const char* e = getenv("ROCKSDB_DCTAG");
++    return e != nullptr && e[0] == '1' && e[1] == '\0';
++  }();
++  if (!enabled) {
++    return "";
++  }
++  // Two [0-9a-z] chars is the whole grammar, so levels past 9 share one tag.
++  const char c = (level >= 0 && level <= 9)
++                     ? static_cast<char>('0' + level)
++                     : 'x';
++  return std::string(".dcl") + c;
++}
++
+ void FormatFileNumber(uint64_t number, uint32_t path_id, char* out_buf,
+                       size_t out_buf_size) {
+   if (path_id == 0) {
+diff --git a/file/filename.h b/file/filename.h
+index 5a52c74..fa37053 100644
+--- a/file/filename.h
++++ b/file/filename.h
+@@ -75,6 +75,18 @@ uint64_t TableFileNameToNumber(const std::string& name);
+ std::string TableFileName(const std::vector<DbPath>& db_paths, uint64_t number,
+                           uint32_t path_id);
+ 
++// dctag transport.  When ROCKSDB_DCTAG=1 is set in
++// the environment, a table file is *created* under "<canonical>.dcl<N>", where
++// N is its level at creation, so that the filesystem can capture the level at
++// create time.  The grammar is XFS dctag's: ".dc" followed by exactly two
++// [0-9a-z] characters anchored at the end of the basename.  The file is renamed
++// back to its canonical name after sync/close and before the read-back
++// verification, so no path-reconstruction site ever sees the tagged name; the
++// blocks are already allocated by then and the kernel never re-captures the tag
++// on rename.  Returns "" when the transport is off, which keeps one binary
++// usable for both the tagged and the untagged arm.
++std::string DcTagLevelSuffix(int level);
++
+ // Sufficient buffer size for FormatFileNumber.
+ const size_t kFormatFileNumberBufSize = 38;
+ 

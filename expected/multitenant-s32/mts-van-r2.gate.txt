@@ -1,0 +1,4 @@
+kafka: 8 final summaries; records 20971520..20971520 (expected 20971520); MB/s 3.0..3.0 (cap 3.00, gate >= 2.85)
+db_bench: whole-churn 22994000 ops / 6823 s = 3370 ops/s ; window 19114000 ops / 6023 s = 3173 ops/s ; own cap 32768 ops/s, gate < 16384
+rocksdb: Stopping writes 428, Stalling writes 777 ; broker ERROR 0 ; churn producer exceptions 0 ; identity PASS
+GATE PASS

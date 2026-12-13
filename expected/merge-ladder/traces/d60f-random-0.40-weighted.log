@@ -1,0 +1,8 @@
+mistag: oracle/traces/src/d60f.trace
+records 4117771 write 4117771 pages 259222601
+tags carried 0:32877 1:114555 2:18676 3:1 26:7 88:83562794 121:37879251 163:21031851 166:95588835 199:20993722 255:32
+user pool [26, 88, 121, 163, 166, 199]
+mode random frac 0.4 seed 7 pick weighted source user
+rewritten records 1635520 (39.7186% of writes) pages 103653841 (39.9864%)
+tags after   0:32877 1:114555 2:18676 3:1 26:5 88:81309210 121:41499422 163:23691211 166:88908883 199:23647729 255:32
+wrote merge-ladder/traces/d60f-random-0.40-weighted.trace

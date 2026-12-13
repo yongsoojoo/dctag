@@ -1,0 +1,58 @@
+# Figure 4 c / 4 f -- the live captures replayed under the four policies, one row per replay.
+#
+# Replays : fig4-live-replay/cells/<capture>-<policy> (the rows of experiments/cells.tsv whose floats column is fig4)
+# Captures: multitenant-s32/<capture>.trace.direct -- the three live tagged runs
+#           per contract that Figure 4a/b and 4d/e draw (live.tsv rows with arm=dct).
+# Window  : from each capture's end of warm-up (declared_warm_at, in host-written pages; column gate) to the
+#           end of the trace; at<gate>.ftl -> final.ftl.
+# Pool    : 68,853,694,464 B = 64.125 GiB = 16,809,984 pages (TT_LINES 2048 x SP 8208), BOTH contracts.
+#           rho is a result here and is not equalized (Figure 7 is where occupancy varies).
+# Params  : those of the live runs -- dctag_w=24 gc_affinity=0 pu_p_open=8 pu_p_active=8, source default
+#           pu_share_promote_pm=75.  van/sb read the tagged trace with the tag stripped (--mask-w 24),
+#           sb on the interval-policy build (tree sepbit) with sepbit=1; fs reads the FStream-like remap (tags mapped to
+#           LOG/META/DATA) at three streams; dct reads the tags.
+# Checks  : (1) trace integrity -- in all 24 replays the host pages summed from the trace (host_pgs) equal the capture's
+#               device host_wr_pgs, nak=0 status_err=0; the fs remap preserves the page total exactly.
+#           (2) agreement with the live runs -- the six dct replays reproduce the live device's W to |dW| <= 0.0000171.
+#           (3) contract -- dsm_ranges 0 (nodiscard) / 34,362..34,804 (discard), col dsm_ranges.
+#           (4) same measurement window -- dhost identical across the four policies of every capture.
+# R       : 100 x (1 - (dgc/dhost)_policy / (dgc/dhost)_untagged) within the same capture; dhost is common,
+#           so it is the GC-write ratio.  Positive = GC writes removed, negative = added.
+# rho     : the capture's used pages over the replay pool -- rho_post = used_pages,
+#           rho_peak = used_pages_peak of <capture>.post.capadv.  Identical across a capture's four replays.
+#
+# Aggregate over the three captures of a contract (mean +- sd, n=3 live runs):
+#   nodiscard van   W 2.33842 +- 0.02900   R  +0.00 +- 0.00 %
+#   nodiscard fs    W 2.34539 +- 0.03850   R  -0.51 +- 0.89 %
+#   nodiscard sb    W 2.14071 +- 0.03724   R +14.78 +- 1.24 %
+#   nodiscard dct   W 1.66864 +- 0.02436   R +50.05 +- 0.82 %
+#   discard   van   W 1.07517 +- 0.02526   R  +0.00 +- 0.00 %
+#   discard   fs    W 1.07533 +- 0.02631   R  +0.15 +- 2.05 %
+#   discard   sb    W 1.07727 +- 0.02667   R  -2.51 +- 1.26 %
+#   discard   dct   W 1.00089 +- 0.00040   R +98.66 +- 0.79 %
+#
+contract	capture	policy	policy_name	gate	dhost	dgc	W	R_pct	rho_post	rho_peak	dsm_ranges	pool_pages
+nodiscard	mts	van	untagged	92878339	141624013	188987939	2.33443	0.00	0.93566	0.93566	0	16809984
+nodiscard	mts	fs	class	92878339	141624013	191139003	2.34962	-1.14	0.93566	0.93566	0	16809984
+nodiscard	mts	sb	interval	92878339	141624013	162927587	2.15042	13.79	0.93566	0.93566	0	16809984
+nodiscard	mts	dct	DCTAG P=8	92878339	141624013	93166625	1.65784	50.70	0.93566	0.93566	0	16809984
+nodiscard	mts-r2	van	untagged	93157426	141919151	186144948	2.31163	0.00	0.93549	0.93549	0	16809984
+nodiscard	mts-r2	fs	class	93157426	141919151	185196207	2.30494	0.51	0.93549	0.93549	0	16809984
+nodiscard	mts-r2	sb	interval	93157426	141919151	156050632	2.09957	16.17	0.93549	0.93549	0	16809984
+nodiscard	mts-r2	dct	DCTAG P=8	93157426	141919151	92467650	1.65155	50.32	0.93549	0.93549	0	16809984
+nodiscard	mts-r4	van	untagged	93033022	138276797	189329771	2.36921	0.00	0.93555	0.93555	0	16809984
+nodiscard	mts-r4	fs	class	93033022	138276797	191043057	2.38160	-0.90	0.93555	0.93555	0	16809984
+nodiscard	mts-r4	sb	interval	93033022	138276797	162079646	2.17214	14.39	0.93555	0.93555	0	16809984
+nodiscard	mts-r4	dct	DCTAG P=8	93033022	138276797	96314165	1.69653	49.13	0.93555	0.93555	0	16809984
+discard	mtd	van	untagged	93773806	241789017	11177943	1.04623	0.00	0.84990	0.90381	34804	16809984
+discard	mtd	fs	class	93773806	241789017	10976309	1.04540	1.80	0.84990	0.90381	34804	16809984
+discard	mtd	sb	interval	93773806	241789017	11305137	1.04676	-1.14	0.84990	0.90381	34804	16809984
+discard	mtd	dct	DCTAG P=8	93773806	241789017	232457	1.00096	97.92	0.84990	0.90381	34804	16809984
+discard	mtd-r2	van	untagged	92693038	240850761	20826949	1.08647	0.00	0.84767	0.90770	34796	16809984
+discard	mtd-r2	fs	class	92693038	240850761	20659836	1.08578	0.80	0.84767	0.90770	34796	16809984
+discard	mtd-r2	sb	interval	92693038	240850761	21406891	1.08888	-2.78	0.84767	0.90770	34796	16809984
+discard	mtd-r2	dct	DCTAG P=8	92693038	240850761	301533	1.00125	98.55	0.84767	0.90770	34796	16809984
+discard	mtd-r3	van	untagged	92811536	240697122	22339709	1.09281	0.00	0.87595	0.89666	34362	16809984
+discard	mtd-r3	fs	class	92811536	240697122	22818622	1.09480	-2.14	0.87595	0.89666	34362	16809984
+discard	mtd-r3	sb	interval	92811536	240697122	23147352	1.09617	-3.62	0.87595	0.89666	34362	16809984
+discard	mtd-r3	dct	DCTAG P=8	92811536	240697122	112928	1.00047	99.49	0.87595	0.89666	34362	16809984

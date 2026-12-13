@@ -1,0 +1,6 @@
+kafka: [fallback] 6 parsable lines but 8 completions and 8 x 20971520 tokens (expected 8 of each); MB/s 3.00 derived from 6838 s producer wall (cap 3.00, gate >= 2.85)
+kafka: [fallback] raw | 2097152020971520 records sent, 3071.990850 records/sec (3.00 records sent,  MB/sec), 2.40 ms avg latency, 438.00 ms max latency, 3 ms 50th, 5 ms 95th, 6 ms 99th, 6 ms 99.9th.
+kafka: [fallback] raw | 3071.990400 records/sec (3.00 MB/sec), 2.41 ms avg latency, 413.00 ms max latency, 3 ms 50th, 5 ms 95th, 6 ms 99th, 6 ms 99.9th.
+db_bench: whole-churn 21894000 ops / 6822 s = 3210 ops/s ; window 18138000 ops / 5994 s = 3026 ops/s ; own cap 32768 ops/s, gate < 16384
+rocksdb: Stopping writes 383, Stalling writes 736 ; broker ERROR 0 ; churn producer exceptions 0 ; identity PASS
+GATE PASS

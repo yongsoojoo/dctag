@@ -1,0 +1,134 @@
+diff --git a/algorithm.cpp b/algorithm.cpp
+index 2be7520..95bba05 100644
+--- a/algorithm.cpp
++++ b/algorithm.cpp
+@@ -253,7 +253,7 @@ void active_split(struct SSD *ssd, struct STATS *stats, class GROUP *group[]){
+         gc_group = do_gc_for_split(ssd, stats, group, ssd_spec->naive_start);
+         if (gc_cnt == ILOOP) {
+             merge_group(ssd,stats,group); //if there is no capability to provide free space, merge group
+-            if (ssd_spec->mida_on == 0) ret = mida_on_off(ssd, stats, group, ON); //If naive mida is OFF, Turn on the naive mida by unknown area
++            if (ssd_spec->mida_on == 0 && !dctag_baseline) ret = mida_on_off(ssd, stats, group, ON); //If naive mida is OFF, Turn on the naive mida by unknown area
+             gc_cnt = 0;
+         }
+         gc_cnt ++;
+@@ -607,7 +607,7 @@ int infinite_gc_handling(struct SSD* ssd, struct STATS* stats, class GROUP *grou
+             ginfo->commit_g=19;
+         }
+ 
+-        if (ssd_spec->mida_on==0) {
++        if (ssd_spec->mida_on==0 && !dctag_baseline) {
+             mida_on_off(ssd, stats, group, ON);
+         }
+         return 1;
+diff --git a/ssd_config.cpp b/ssd_config.cpp
+index b053575..3b2323a 100644
+--- a/ssd_config.cpp
++++ b/ssd_config.cpp
+@@ -12,6 +12,7 @@
+ #include <signal.h>
+ 
+ #include "ssd_config.h"
++int dctag_baseline = 0;
+ #include "queue.h"
+ 
+ extern SSD_SPEC *ssd_spec;
+diff --git a/ssd_config.h b/ssd_config.h
+index 56b8511..0c1ec84 100644
+--- a/ssd_config.h
++++ b/ssd_config.h
+@@ -97,4 +97,4 @@ void ssd_init(struct SSD* ssd, class GROUP* group[], int gnum, int vs_policy, in
+ void group_init(struct SSD* ssd, class GROUP *group[], int gnum, int mida_on, int size[]);
+ void stats_init(struct STATS *stats);
+ int policy_to_int(char *policy);
+-
++extern int dctag_baseline;
+diff --git a/ssdsimul.cpp b/ssdsimul.cpp
+index 76fa9f0..03d40af 100644
+--- a/ssdsimul.cpp
++++ b/ssdsimul.cpp
+@@ -30,7 +30,9 @@ using namespace std;
+ #define ILOOP 25 //When the # of recursive GC is over ILOOP, merge the last two groups
+ 
+ #define GB_P (1024*1024/4)
++#ifndef SW_GENERATE
+ #define SW_GENERATE 1 // 0: No 1: Yes
++#endif
+ 
+ uint32_t utilization=0;
+ struct SSD_SPEC *ssd_spec;
+@@ -313,7 +315,9 @@ int write(int lba, struct SSD *ssd, struct STATS *stats, class GROUP *group[], b
+ 	} else utilization++;
+ 	
+ 
+-	user_group = hf_check(lba, hf_gen);
++	//dctag floor-match (BASELINE=2): host writes take their own open segment (group 0)
++	//while GC copies land in group 1 -- the 1 host + 1 GC shape of vanilla NVMeVirt.
++	user_group = (dctag_baseline == 2) ? 0 : hf_check(lba, hf_gen);
+ 	int active_old = ssd->active[user_group][0]; //index of now active block
+ 	if (active_old == -1) {
+ 		abort();
+@@ -421,7 +425,6 @@ int simul_info(struct SSD *ssd, struct STATS *stats, class GROUP* group[], int t
+ 	int ret;
+ 	stats->progress += 1;
+ 	stats_clear(ssd, stats);
+-	sleep(5);
+ 	return 0;
+ }
+ 
+@@ -545,6 +548,7 @@ int ssd_simulation(struct SSD* ssd, struct STATS* stats, class GROUP* group[], c
+ 	int sub_flag = 1;
+ 
+ 	int time_gap=ssd_spec->dev_gb;
++	unsigned long long dump_at = getenv("DUMP_AT") ? strtoull(getenv("DUMP_AT"),0,10) : 0;
+ 
+ 	while(fgets(raw_req, 128, wktrace)){
+ 		if(!strcmp(raw_req, load_mark)) {
+@@ -561,11 +565,12 @@ int ssd_simulation(struct SSD* ssd, struct STATS* stats, class GROUP* group[], c
+ 		if (ret == 0) type = 2;
+ 		else if (ret > 0) type=0;
+ 		stat_update(stats, ret, type);
++		if (dump_at && stats->cur_wp >= dump_at) { printf("DCTAG_DUMP at=%llu user=%llu copy=%llu\n", dump_at, stats->cur_wp, stats->copy); dump_at = 0; }
+ 		
+ 		if (stats->cur_wp % (100*GB_P) == 0 && stats->cur_req != 0) {
+ 			stats->m_wp = 1;
+ 			stats->m_copy = 0;
+-			gsize_check(ssd, group);
++			if (!dctag_baseline) gsize_check(ssd, group);
+ 		}
+ 	}
+ 	stats->checktime = stats->cur_time;
+@@ -626,9 +631,11 @@ int main(int argc, char** argv){
+ 	int ar2 = gnum;
+ 	int tw = 4; //time window size (tw x device size)  
+ 	double write_size = dev_gb*tw;
+-	int mida_on = 1; //1: run MiDA when starting
++	int mida_on = 1;
+ 	int naive_start;
+-	if (mida_on == 1) {
++	dctag_baseline = getenv("BASELINE") ? atoi(getenv("BASELINE")) : 0; //dctag baseline: kill switch -> single-log cost-benefit, no separation
++	if (dctag_baseline) { mida_on = 0; gnum = 2; naive_start = 1; }
++	else if (mida_on == 1) {
+ 		naive_start = gnum; //1
+ 		gnum += 4;
+ 	}
+@@ -657,16 +664,18 @@ int main(int argc, char** argv){
+ 
+ 	//simulation initialization	
+ 	ssd_init(ssd, group, gnum, intpolicy, naive_start, dev_gb, seg_mb);
++	ssd_spec->mida_on = mida_on;
+ 	group_init(ssd ,group, queue_gnum, mida_on, group_size);
+ 	stats_init(stats);
+ 	hf_init(ssd, &hf_gen);
+ 	stats->tw = write_size;
+ 	mmodel=(mini_model*)malloc(sizeof(mini_model));
+ 	model_create(mmodel, write_size, 0);
++	if (dctag_baseline) mmodel->model_on = false;
+ 
+ 	if (SW_GENERATE == 1) ssd_simulation_sw(ssd, stats, group, workload, group_size);
+-	hf_gen->make_flag=1;
+-	hf_gen->use_flag=1;
++	hf_gen->make_flag=mida_on;
++	hf_gen->use_flag=mida_on;
+ 	ssd_simulation(ssd, stats, group, workload, group_size);
+ 
+ 	display_result(ssd, stats, workload, vs_policy);
